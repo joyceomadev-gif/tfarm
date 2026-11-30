@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Top-level restricted menu: Background Screening and Due Diligence -->
+    <menuitem id="menu_hr_screening_root"
+              name="Background Screening"
+              sequence="55"
+              web_icon="hr_background_screening,static/description/icon.png"
+              groups="hr_background_screening.group_screening_officer"/>
+
+    <menuitem id="menu_hr_screening_cases"
+              name="Screening Cases"
+              parent="menu_hr_screening_root"
+              action="action_hr_screening_case"
+              sequence="10"/>
+
+    <menuitem id="menu_hr_screening_register"
+              name="Verification Register"
+              parent="menu_hr_screening_root"
+              action="action_hr_screening_check_register"
+              sequence="20"/>
+
+    <menuitem id="menu_hr_screening_configuration"
+              name="Configuration"
+              parent="menu_hr_screening_root"
+              sequence="50"
+              groups="hr_background_screening.group_screening_md"/>
+
+    <menuitem id="menu_hr_screening_templates"
+              name="Screening Profile Templates"
+              parent="menu_hr_screening_configuration"
+              action="action_hr_screening_template"
+              sequence="10"/>
+
+</odoo>

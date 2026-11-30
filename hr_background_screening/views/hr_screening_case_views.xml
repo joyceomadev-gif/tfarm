@@ -1,0 +1,229 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ═══════════════════════════════════════════════════════════════
+         SCREENING CASE — FORM VIEW
+    ═══════════════════════════════════════════════════════════════ -->
+    <record id="view_hr_screening_case_form" model="ir.ui.view">
+        <field name="name">hr.screening.case.form</field>
+        <field name="model">hr.screening.case</field>
+        <field name="arch" type="xml">
+            <form string="Background Screening &amp; Due Diligence Case">
+                <header>
+                    <button name="action_start_screening" string="Commence Screening" type="object"
+                            class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <button name="action_submit_for_review" string="Submit for Review" type="object"
+                            class="btn-primary"
+                            invisible="state != 'in_progress'"/>
+                    <button name="action_clear_and_approve" string="Clear &amp; Approve" type="object"
+                            class="btn-success"
+                            groups="hr_background_screening.group_screening_md"
+                            invisible="state not in ['in_progress', 'review_pending']"/>
+                    <button name="action_reject" string="Reject / Fail" type="object"
+                            class="btn-danger"
+                            groups="hr_background_screening.group_screening_md"
+                            invisible="state in ['cleared', 'failed', 'closed']"/>
+                    <button name="action_close" string="Archive Case" type="object"
+                            class="btn-secondary"
+                            groups="hr_background_screening.group_screening_md"
+                            invisible="state != 'cleared'"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,in_progress,review_pending,cleared,closed"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="reference" readonly="1"/></h1>
+                    </div>
+
+                    <div class="alert alert-info" role="alert">
+                        <strong>Confidentiality Notice:</strong> Background checks, medical fitness, credit and security investigations are strictly restricted to the Designated HR Screening Appointee and Managing Director.
+                    </div>
+
+                    <group string="Employee Information">
+                        <group>
+                            <field name="employee_id"
+                                   readonly="state != 'draft'"/>
+                            <field name="department_id"/>
+                            <field name="job_id"/>
+                            <field name="employment_type"/>
+                            <field name="date_of_appointment"/>
+                        </group>
+                        <group>
+                            <field name="template_id"/>
+                            <field name="assigned_officer_id"/>
+                            <field name="date_assigned"/>
+                            <field name="start_date"/>
+                            <field name="completion_date"/>
+                        </group>
+                    </group>
+
+                    <!-- Metrics bar -->
+                    <div class="row text-center my-3">
+                        <div class="col-sm-2 border-right">
+                            <span class="text-muted d-block">Total Checks</span>
+                            <span class="h4 font-weight-bold"><field name="total_checks_count"/></span>
+                        </div>
+                        <div class="col-sm-2 border-right text-success">
+                            <span class="text-muted d-block">Verified</span>
+                            <span class="h4 font-weight-bold"><field name="verified_checks_count"/></span>
+                        </div>
+                        <div class="col-sm-2 border-right text-warning">
+                            <span class="text-muted d-block">Pending</span>
+                            <span class="h4 font-weight-bold"><field name="pending_checks_count"/></span>
+                        </div>
+                        <div class="col-sm-3 border-right text-danger">
+                            <span class="text-muted d-block">Discrepancies / Issues</span>
+                            <span class="h4 font-weight-bold"><field name="discrepancy_count"/></span>
+                        </div>
+                        <div class="col-sm-3 text-info">
+                            <span class="text-muted d-block">Mandatory Incomplete</span>
+                            <span class="h4 font-weight-bold"><field name="mandatory_unverified_count"/></span>
+                        </div>
+                    </div>
+
+                    <notebook>
+
+                        <!-- Tab 1: Source Document Verification Register -->
+                        <page string="Verification Register (All 15 Categories)" name="checks">
+                            <field name="check_ids">
+                                <list editable="bottom"
+                                      decoration-success="status in ['verified', 'closed']"
+                                      decoration-danger="status in ['rejected', 'discrepancy']"
+                                      decoration-warning="status in ['pending', 'submitted']"
+                                      decoration-muted="status == 'not_applicable'">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="category"/>
+                                    <field name="verification_item"/>
+                                    <field name="is_mandatory"/>
+                                    <field name="source_document"/>
+                                    <field name="document_reference_number"/>
+                                    <field name="issuing_authority"/>
+                                    <field name="verification_method"/>
+                                    <field name="status"/>
+                                    <field name="verification_officer_id"/>
+                                    <field name="date_verified"/>
+                                    <field name="verification_remarks"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <!-- Tab 2: Document Submission Summary Checklist -->
+                        <page string="Submission &amp; Verification Summary" name="summary">
+                            <div class="alert alert-secondary" role="alert">
+                                <strong>Control Principle:</strong> Document submission and document verification are strictly separate. Receiving a certificate does not confirm its authenticity.
+                            </div>
+                            <field name="check_ids" readonly="1">
+                                <list>
+                                    <field name="verification_item" string="Item / Document"/>
+                                    <field name="source_document" string="Document Submitted"/>
+                                    <field name="date_submitted" string="Date Received"/>
+                                    <field name="status" string="Verification Status"/>
+                                    <field name="verification_officer_id" string="Verified By"/>
+                                    <field name="date_verified" string="Date Verified"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <!-- Tab 3: Executive Summary & Sign-off -->
+                        <page string="Executive Report &amp; Approvals" name="approvals">
+                            <group>
+                                <field name="final_screening_report" placeholder="Executive summary of background findings, due diligence results, and recommendations..."/>
+                            </group>
+                            <group string="Sign-off &amp; Approvals">
+                                <group string="HR Officer Review">
+                                    <field name="reviewed_by_id"/>
+                                    <field name="review_date"/>
+                                </group>
+                                <group string="Managing Director Final Approval">
+                                    <field name="approved_by_id"/>
+                                    <field name="approval_date"/>
+                                </group>
+                            </group>
+                        </page>
+
+                    </notebook>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="activity_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <!-- LIST VIEW -->
+    <record id="view_hr_screening_case_list" model="ir.ui.view">
+        <field name="name">hr.screening.case.list</field>
+        <field name="model">hr.screening.case</field>
+        <field name="arch" type="xml">
+            <list string="Screening Cases"
+                  decoration-success="state in ['cleared', 'closed']"
+                  decoration-danger="state == 'failed'"
+                  decoration-warning="state in ['in_progress', 'review_pending']">
+                <field name="reference"/>
+                <field name="employee_id"/>
+                <field name="department_id"/>
+                <field name="job_id"/>
+                <field name="assigned_officer_id"/>
+                <field name="state"/>
+                <field name="total_checks_count"/>
+                <field name="verified_checks_count"/>
+                <field name="discrepancy_count"/>
+                <field name="mandatory_unverified_count"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- SEARCH VIEW -->
+    <record id="view_hr_screening_case_search" model="ir.ui.view">
+        <field name="name">hr.screening.case.search</field>
+        <field name="model">hr.screening.case</field>
+        <field name="arch" type="xml">
+            <search string="Search Screening Cases">
+                <field name="reference"/>
+                <field name="employee_id"/>
+                <field name="department_id"/>
+                <filter string="In Progress" name="in_progress"
+                        domain="[('state','in',['draft','in_progress','review_pending'])]"/>
+                <filter string="Cleared / Approved" name="cleared"
+                        domain="[('state','in',['cleared','closed'])]"/>
+                <filter string="With Discrepancies" name="discrepancy"
+                        domain="[('discrepancy_count','&gt;',0)]"/>
+                <group>
+                    <filter name="g_dept" string="Department" context="{'group_by':'department_id'}"/>
+                    <filter name="g_state" string="Status" context="{'group_by':'state'}"/>
+                    <filter name="g_officer" string="Verification Officer" context="{'group_by':'assigned_officer_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_hr_screening_case" model="ir.actions.act_window">
+        <field name="name">Background Screening Cases</field>
+        <field name="res_model">hr.screening.case</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_hr_screening_case_search"/>
+        <field name="context">{'search_default_in_progress': 1}</field>
+    </record>
+
+    <!-- Smart Button on Employee Form (Restricted to Screening Officer/MD) -->
+    <record id="view_employee_form_screening_ext" model="ir.ui.view">
+        <field name="name">hr.employee.form.screening.ext</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_screening_case"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-shield"
+                        groups="hr_background_screening.group_screening_officer">
+                    <field name="screening_case_count" string="Screening" widget="statinfo"/>
+                </button>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

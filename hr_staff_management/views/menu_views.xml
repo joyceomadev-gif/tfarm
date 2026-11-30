@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Top-level menu: Staff Management -->
+    <menuitem id="menu_hr_staff_management_root"
+              name="Staff Management"
+              sequence="52"
+              web_icon="hr_staff_management,static/description/icon.png"
+              groups="hr.group_hr_user"/>
+
+    <!-- Offboarding submenu -->
+    <menuitem id="menu_hr_staff_offboarding"
+              name="Offboarding"
+              parent="menu_hr_staff_management_root"
+              sequence="10"/>
+
+    <menuitem id="menu_hr_offboarding_records"
+              name="Offboarding Records"
+              parent="menu_hr_staff_offboarding"
+              action="action_hr_offboarding"
+              sequence="10"/>
+
+    <menuitem id="menu_hr_dept_clearances"
+              name="My Departmental Clearances"
+              parent="menu_hr_staff_offboarding"
+              action="action_hr_dept_clearance"
+              sequence="20"/>
+
+</odoo>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <menuitem id="menu_hr_training_root"
+              name="Training"
+              parent="hr_performance_management.menu_hr_performance_root"
+              sequence="20"
+              groups="hr.group_hr_user"/>
+
+    <menuitem id="menu_hr_training_nominations"
+              name="Training Nominations"
+              parent="menu_hr_training_root"
+              action="action_hr_training_nominations"
+              sequence="10"/>
+
+    <menuitem id="menu_hr_training_records"
+              name="Training Records"
+              parent="menu_hr_training_root"
+              action="action_hr_training_records"
+              sequence="20"
+              groups="hr.group_hr_manager"/>
+
+</odoo>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+
+        <record id="seq_training_nomination" model="ir.sequence">
+            <field name="name">Training Nomination Reference</field>
+            <field name="code">hr.training.nomination</field>
+            <field name="prefix">TRN/%(year)s/</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <record id="seq_training_record" model="ir.sequence">
+            <field name="name">Training Record Reference</field>
+            <field name="code">hr.training.record</field>
+            <field name="prefix">TRNREC/%(year)s/</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+    </data>
+</odoo>

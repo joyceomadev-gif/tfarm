@@ -5,15 +5,16 @@
 2. [Module Features](#module-features)
 3. [Getting Started](#getting-started)
 4. [User Roles & Permissions](#user-roles--permissions)
-5. [Performance Cycle Management](#performance-cycle-management)
-6. [Goal Setting & Tracking](#goal-setting--tracking)
-7. [Evaluations](#evaluations)
-8. [Performance Scoring](#performance-scoring)
-9. [Appraisal Process](#appraisal-process)
-10. [Performance Improvement Plans (PIP)](#performance-improvement-plans-pip)
-11. [Appeals & Review](#appeals--review)
-12. [Best Practices](#best-practices)
-13. [FAQ](#faq)
+5. [Employee Self-Service Portal](#employee-self-service-portal)
+6. [Performance Cycle Management](#performance-cycle-management)
+7. [Goal Setting & Tracking](#goal-setting--tracking)
+8. [Evaluations](#evaluations)
+9. [Performance Scoring](#performance-scoring)
+10. [Appraisal Process](#appraisal-process)
+11. [Performance Improvement Plans (PIP)](#performance-improvement-plans-pip)
+12. [Appeals & Review](#appeals--review)
+13. [Best Practices](#best-practices)
+14. [FAQ](#faq)
 
 ---
 
@@ -126,22 +127,54 @@ Employee dispute resolution process
 
 ## User Roles & Permissions
 
-### **HR User**
-- **Read**: All performance records
-- **Create/Edit**: Own goals, progress updates, evaluations, coaching sessions
-- **Cannot**: Delete records, approve cycles
+### **Internal User / Employee (`base.group_user`)**
+- **Employee Directory (`hr.employee.public`)**: Restricted to **own employee record only** (cannot browse other employees in the directory).
+- **Performance Records**: Access is scoped to own goals, coaching sessions, final scorecards, PIPs, and appeals, plus evaluations where assigned as an evaluator.
+- **Self-Service Portal**: Full access to `/my/performance/*` pages for goals, progress updates, scorecards, coaching, PIPs, and assigned evaluations.
 
-### **HR Manager** (Full Access)
-- **Create/Edit/Delete**: All performance records
-- **Approve**: Performance cycles, goals, evaluations
-- **Manage**: Employee appraisals and scorecards
-- **Action**: Launch cycles, start evaluations, close cycles
+### **Line Manager: Supervised Employees Only (`hr_performance_management.group_hr_line_manager`)**
+- **Employee Directory**: Can view the **Employees** menu, restricted strictly to supervised employees (`child_of` their own employee record) plus their own record (read-only).
+- **Performance Records**: Can view and manage performance goals, coaching sessions, evaluations, scorecards, and PIPs for their supervised team members.
+- **Cannot**: View or modify records for employees outside their reporting hierarchy, or launch/close company-wide cycles.
 
-### **Access Restrictions**
-- Employees see only their own records
-- Managers see team member records
-- HR managers see all records
-- Record-level security applied automatically
+### **HR Officer (`hr.group_hr_user`)**
+- **Employees & Performance**: Can view all employee records and performance records across the organization.
+- **Cycles**: Read-only access to Performance Cycles (cannot create, edit, launch, or close cycles).
+- **Create/Edit**: Goals, progress updates, evaluations, coaching sessions, and related operational records.
+
+### **HR Manager (`hr.group_hr_manager`)** (Full Access)
+- **Create/Edit/Delete**: All performance records and employee records.
+- **Approve**: Performance cycles, evaluator assignments, goals, evaluations, and scorecards.
+- **Action**: Launch cycles, start evaluations, close cycles, and resolve appeals.
+
+---
+
+## Employee Self-Service Portal
+
+Employees and assigned evaluators can access their performance workspace directly through the Odoo Portal without needing full backend HR access.
+
+### Portal Home Counters
+The portal home (`/my/home`) displays live counters for:
+- **My Performance Goals** (`goal_count`)
+- **My Final Scorecards** (`scorecard_count`)
+- **My Coaching Sessions** (`coaching_count`)
+- **My PIPs** (`pip_count`)
+- **Assigned Evaluations** (`evaluation_count`)
+
+### Available Portal Pages & Actions
+1. **My Performance Goals** (`/my/performance/goals` and `/my/performance/goals/<id>`):
+   - View goal details, KPIs, weights, and progress history.
+   - **Respond to Manager Review** (`/my/performance/goals/<id>/respond`): Add comments and either **Agree** (`action_employee_agree`) or **Request Modification** (`action_employee_request_modification`).
+   - **Log Progress Update** (`/my/performance/goals/<id>/progress`): Submit progress percentage, achievements, challenges, and support required.
+2. **My Final Scorecards** (`/my/performance/scorecards` and `/my/performance/scorecards/<id>`):
+   - Review score breakdown (Goal Achievement, Technical, Behavioral, Final Score, Rating).
+   - **Acknowledge Scorecard** (`/my/performance/scorecards/<id>/acknowledge`): Add comments and either **Accept** (`action_employee_accept`) or **Appeal** (`action_employee_appeal`).
+3. **My Coaching Sessions** (`/my/performance/coaching`):
+   - View scheduled and completed coaching sessions, notes, action items, and follow-up dates.
+4. **My Performance Improvement Plans (PIP)** (`/my/performance/pips`):
+   - View active and historical PIPs, objectives, success criteria, and review progress.
+5. **Assigned Evaluations** (`/my/performance/evaluations`):
+   - View Technical and Behavioral evaluations assigned to you as an evaluator.
 
 ---
 
@@ -909,20 +942,17 @@ A: Yes, absolutely. With support and commitment, many employees improve and retu
 
 ### Access & Permissions Questions
 
-**Q26: What can HR Users see?**  
-A: All performance records in read-only mode, plus can create/edit own records.
+**Q26: What can Line Managers see?**  
+A: Users in the **Line Manager: Supervised Employees Only** group can view the Employees menu and manage performance records only for employees under their supervision (`child_of` their employee record) plus their own record.
 
-**Q27: What can HR Managers do?**  
-A: Full access - create, edit, delete, approve, and manage all performance records.
+**Q27: Can regular employees browse the full employee directory?**  
+A: No. Internal users (`base.group_user`) are restricted on `hr.employee.public` to their own record only, and can manage their own goals, scorecards, coaching, PIPs, and assigned evaluations via the Employee Self-Service Portal (`/my/performance/*`).
 
-**Q28: How are record permissions enforced?**  
-A: Automatically through:
-- HR Groups (User vs. Manager)
-- Employee relationships (see own + team)
-- Manager hierarchy (see direct reports)
+**Q28: What can HR Officers vs. HR Managers do?**  
+A: **HR Officers** can read all employee and performance records (cycles are read-only for HR Officers). **HR Managers** have full create/edit/delete and approval access, including launching and closing cycles.
 
-**Q29: Can an HR User approve a cycle?**  
-A: No. Only HR Managers can approve cycles and assignments.
+**Q29: How are record permissions enforced?**  
+A: Automatically through Odoo security groups (`base.group_user`, `group_hr_line_manager`, `hr.group_hr_user`, `hr.group_hr_manager`), `ir.rule` domain filters, and portal access checks (`portal.mixin`).
 
 **Q30: What if manager leaves company?**  
 A: HR must reassign all evaluations to new manager. Existing evaluations attributed to departing manager remain in system.

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <record id="module_category_hr_screening" model="ir.module.category">
+            <field name="name">Background Screening and Due Diligence</field>
+            <field name="description">Strictly restricted access for Employee Background Screening and Due Diligence</field>
+            <field name="sequence">11</field>
+        </record>
+
+        <!-- Odoo 19: group grouping is res.groups.privilege (was category_id) -->
+        <record id="privilege_hr_screening" model="res.groups.privilege">
+            <field name="name">Background Screening and Due Diligence</field>
+            <field name="sequence">11</field>
+            <field name="category_id" ref="module_category_hr_screening"/>
+        </record>
+
+        <!-- Authorized HR Appointee / Screening Officer -->
+        <record id="group_screening_officer" model="res.groups">
+            <field name="name">Authorized Screening Officer</field>
+            <field name="privilege_id" ref="privilege_hr_screening"/>
+            <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+            <field name="comment">Authorized HR appointee responsible for conducting, verifying and recording employee background checks.</field>
+        </record>
+
+        <!-- Managing Director -->
+        <record id="group_screening_md" model="res.groups">
+            <field name="name">Managing Director</field>
+            <field name="privilege_id" ref="privilege_hr_screening"/>
+            <field name="implied_ids" eval="[(4, ref('group_screening_officer'))]"/>
+            <field name="comment">Final approving authority for employee background screening, due diligence, and waivers.</field>
+        </record>
+
+        <!-- Strict Multi-Company / Global Record Rule for Screening Cases -->
+        <record id="rule_screening_case_officer" model="ir.rule">
+            <field name="name">Screening Case: Authorized Personnel Only</field>
+            <field name="model_id" search="[('model','=','hr.screening.case')]"/>
+            <field name="domain_force">[(1,'=',1)]</field>
+            <field name="groups" eval="[(4, ref('group_screening_officer'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+
+        <record id="rule_screening_check_officer" model="ir.rule">
+            <field name="name">Screening Check: Authorized Personnel Only</field>
+            <field name="model_id" search="[('model','=','hr.screening.check')]"/>
+            <field name="domain_force">[(1,'=',1)]</field>
+            <field name="groups" eval="[(4, ref('group_screening_officer'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+
+    </data>
+</odoo>

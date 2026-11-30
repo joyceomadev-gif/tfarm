@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+
+        <record id="seq_offboarding_record" model="ir.sequence">
+            <field name="name">Offboarding Reference</field>
+            <field name="code">hr.offboarding.record</field>
+            <field name="prefix">OFB/%(year)s/</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <record id="seq_offboarding_exception" model="ir.sequence">
+            <field name="name">Offboarding Exception Reference</field>
+            <field name="code">hr.offboarding.exception</field>
+            <field name="prefix">EXC/%(year)s/</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+    </data>
+</odoo>

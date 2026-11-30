@@ -1,0 +1,9 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_hr_training_nomination_user,hr.training.nomination (user),model_hr_training_nomination,hr.group_hr_user,1,1,1,0
+access_hr_training_nomination_manager,hr.training.nomination (manager),model_hr_training_nomination,hr.group_hr_manager,1,1,1,1
+access_hr_training_attendance_user,hr.training.attendance (user),model_hr_training_attendance,hr.group_hr_user,1,1,1,0
+access_hr_training_attendance_manager,hr.training.attendance (manager),model_hr_training_attendance,hr.group_hr_manager,1,1,1,1
+access_hr_training_validation_user,hr.training.validation (user),model_hr_training_validation,hr.group_hr_user,1,1,1,0
+access_hr_training_validation_manager,hr.training.validation (manager),model_hr_training_validation,hr.group_hr_manager,1,1,1,1
+access_hr_training_record_user,hr.training.record (user),model_hr_training_record,hr.group_hr_user,1,0,0,0
+access_hr_training_record_manager,hr.training.record (manager),model_hr_training_record,hr.group_hr_manager,1,1,1,1

@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ═══════════════════════════════════════════════════════════════
+         EXTEND PERFORMANCE CYCLE VIEW
+         Add training stats smart buttons and nominations tab
+    ═══════════════════════════════════════════════════════════════════ -->
+    <record id="view_performance_cycle_training_ext" model="ir.ui.view">
+        <field name="name">hr.performance.cycle.form.training</field>
+        <field name="model">hr.performance.cycle</field>
+        <field name="inherit_id" ref="hr_performance_management.view_performance_cycle_form"/>
+        <field name="arch" type="xml">
+
+            <!-- Smart buttons for training stats -->
+            <xpath expr="//div[hasclass('oe_title')]" position="before">
+                <div class="oe_button_box" name="button_box">
+                    <button name="action_view_training_nominations"
+                            type="object"
+                            class="oe_stat_button"
+                            icon="fa-graduation-cap">
+                        <div class="o_field_widget o_stat_info">
+                            <span class="o_stat_value">
+                                <field name="training_nominations_count"/>
+                            </span>
+                            <span class="o_stat_text">Nominations</span>
+                        </div>
+                    </button>
+                    <button name="action_view_training_nominations"
+                            type="object"
+                            class="oe_stat_button"
+                            icon="fa-check-circle">
+                        <div class="o_field_widget o_stat_info">
+                            <span class="o_stat_value">
+                                <field name="training_completion_rate" digits="[6,1]"/>%
+                            </span>
+                            <span class="o_stat_text">Completion Rate</span>
+                        </div>
+                    </button>
+                </div>
+            </xpath>
+
+            <!-- Training stats row in cycle form -->
+            <xpath expr="//notebook" position="inside">
+                <page string="Training Overview" name="training_overview">
+                    <group>
+                        <group string="Training Statistics">
+                            <field name="training_nominations_count" readonly="1"/>
+                            <field name="training_approved_count" readonly="1"/>
+                            <field name="training_completed_count" readonly="1"/>
+                            <field name="training_validated_count" readonly="1"/>
+                            <field name="training_completion_rate" readonly="1" string="Completion Rate (%)"/>
+                        </group>
+                    </group>
+                    <field name="nomination_ids" readonly="1">
+                        <list>
+                            <field name="reference"/>
+                            <field name="employee_id"/>
+                            <field name="training_title"/>
+                            <field name="training_category"/>
+                            <field name="approval_status"/>
+                            <field name="completion_status"/>
+                            <field name="validation_status"/>
+                            <field name="approved_budget"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+
+        </field>
+    </record>
+
+    <!-- ═══════════════════════════════════════════════════════════════
+         EXTEND TECHNICAL EVALUATION VIEW
+         Add "Nominate Training" button when gap is identified
+    ═══════════════════════════════════════════════════════════════════ -->
+    <record id="view_technical_eval_training_ext" model="ir.ui.view">
+        <field name="name">hr.technical.evaluation.form.training</field>
+        <field name="model">hr.technical.evaluation</field>
+        <field name="inherit_id" ref="hr_performance_management.view_technical_evaluation_form"/>
+        <field name="arch" type="xml">
+
+            <xpath expr="//header" position="inside">
+                <button name="action_nominate_training"
+                        string="Nominate Training"
+                        type="object"
+                        class="btn-warning"
+                        icon="fa-graduation-cap"
+                        help="Identify a skills gap and nominate the employee for training."/>
+            </xpath>
+
+            <!-- Smart button for nominations count -->
+            <xpath expr="//div[hasclass('oe_title')]" position="before">
+                <div class="oe_button_box" name="button_box">
+                    <button name="action_view_training_nominations"
+                            type="object"
+                            class="oe_stat_button"
+                            icon="fa-graduation-cap"
+                            invisible="training_nomination_count == 0">
+                        <field name="training_nomination_count" string="Training Noms" widget="statinfo"/>
+                    </button>
+                </div>
+            </xpath>
+
+            <!-- Hidden field needed for button visibility -->
+            <xpath expr="//sheet" position="inside">
+                <field name="training_nomination_count" invisible="1"/>
+            </xpath>
+
+        </field>
+    </record>
+
+    <!-- ═══════════════════════════════════════════════════════════════
+         EXTEND FINAL SCORECARD VIEW
+         Add training history tab and smart button
+    ═══════════════════════════════════════════════════════════════════ -->
+    <record id="view_final_scorecard_training_ext" model="ir.ui.view">
+        <field name="name">hr.final.scorecard.form.training</field>
+        <field name="model">hr.final.scorecard</field>
+        <field name="inherit_id" ref="hr_performance_management.view_final_scorecard_form"/>
+        <field name="arch" type="xml">
+
+            <!-- Smart buttons -->
+            <xpath expr="//div[hasclass('oe_title')]" position="before">
+                <div class="oe_button_box" name="button_box">
+                    <button name="action_view_training_history"
+                            type="object"
+                            class="oe_stat_button"
+                            icon="fa-graduation-cap">
+                        <field name="training_history_count" string="Training Records" widget="statinfo"/>
+                    </button>
+                </div>
+            </xpath>
+
+            <!-- Training history tab -->
+            <xpath expr="//notebook" position="inside">
+                <page string="Training History" name="training_history">
+                    <group>
+                        <group>
+                            <field name="cycle_unvalidated_training" readonly="1"
+                                   string="Unvalidated Trainings (This Cycle)"
+                                   invisible="cycle_unvalidated_training == 0"/>
+                            <field name="training_pending_validation_count" readonly="1"
+                                   string="Pending Validation (All Cycles)"/>
+                        </group>
+                        <group>
+                            <button name="action_nominate_training"
+                                    string="+ Nominate Training"
+                                    type="object"
+                                    class="btn-warning"/>
+                        </group>
+                    </group>
+                    <field name="training_record_ids" readonly="1">
+                        <list decoration-success="validation_status=='validated'"
+                              decoration-warning="validation_status=='pending'"
+                              decoration-danger="completion_status=='not_attended'">
+                            <field name="reference"/>
+                            <field name="cycle_id"/>
+                            <field name="training_programme"/>
+                            <field name="training_category"/>
+                            <field name="training_provider"/>
+                            <field name="completion_status"/>
+                            <field name="certificate_received"/>
+                            <field name="validation_status"/>
+                            <field name="validation_effectiveness_score"/>
+                            <field name="hr_verification_date"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+
+            <!-- Hidden fields for smart buttons -->
+            <xpath expr="//sheet" position="inside">
+                <field name="training_history_count" invisible="1"/>
+                <field name="cycle_unvalidated_training" invisible="1"/>
+            </xpath>
+
+        </field>
+    </record>
+
+</odoo>

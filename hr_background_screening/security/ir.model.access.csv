@@ -1,0 +1,9 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_hr_screening_case_officer,hr.screening.case (officer),model_hr_screening_case,group_screening_officer,1,1,1,0
+access_hr_screening_case_md,hr.screening.case (md),model_hr_screening_case,group_screening_md,1,1,1,1
+access_hr_screening_check_officer,hr.screening.check (officer),model_hr_screening_check,group_screening_officer,1,1,1,0
+access_hr_screening_check_md,hr.screening.check (md),model_hr_screening_check,group_screening_md,1,1,1,1
+access_hr_screening_template_officer,hr.screening.template (officer),model_hr_screening_template,group_screening_officer,1,1,1,0
+access_hr_screening_template_md,hr.screening.template (md),model_hr_screening_template,group_screening_md,1,1,1,1
+access_hr_screening_template_line_officer,hr.screening.template.line (officer),model_hr_screening_template_line,group_screening_officer,1,1,1,0
+access_hr_screening_template_line_md,hr.screening.template.line (md),model_hr_screening_template_line,group_screening_md,1,1,1,1

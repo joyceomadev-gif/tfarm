@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Source Document Verification Register (List View) -->
+    <record id="view_hr_screening_check_list" model="ir.ui.view">
+        <field name="name">hr.screening.check.list</field>
+        <field name="model">hr.screening.check</field>
+        <field name="arch" type="xml">
+            <list string="Verification Register"
+                  decoration-success="status in ['verified', 'closed']"
+                  decoration-danger="status in ['rejected', 'discrepancy']"
+                  decoration-warning="status in ['pending', 'submitted']"
+                  decoration-muted="status == 'not_applicable'">
+                <field name="case_id"/>
+                <field name="employee_id"/>
+                <field name="category"/>
+                <field name="verification_item"/>
+                <field name="is_mandatory"/>
+                <field name="source_document"/>
+                <field name="document_reference_number"/>
+                <field name="issuing_authority"/>
+                <field name="verification_method"/>
+                <field name="status"/>
+                <field name="verification_officer_id"/>
+                <field name="date_verified"/>
+                <button name="action_mark_verified" string="Verify" type="object"
+                        class="btn-success btn-sm"
+                        invisible="status in ['verified', 'closed']"/>
+                <button name="action_mark_discrepancy" string="Discrepancy" type="object"
+                        class="btn-warning btn-sm"
+                        invisible="status in ['verified', 'closed', 'discrepancy']"/>
+                <button name="action_mark_not_applicable" string="N/A" type="object"
+                        class="btn-secondary btn-sm"
+                        invisible="status in ['verified', 'closed', 'not_applicable']"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Form View -->
+    <record id="view_hr_screening_check_form" model="ir.ui.view">
+        <field name="name">hr.screening.check.form</field>
+        <field name="model">hr.screening.check</field>
+        <field name="arch" type="xml">
+            <form string="Verification Register Item">
+                <header>
+                    <button name="action_start_verification" string="Commence Verification" type="object"
+                            class="btn-primary"
+                            invisible="status != 'submitted'"/>
+                    <button name="action_mark_verified" string="Mark Verified" type="object"
+                            class="btn-success"
+                            invisible="status in ['verified', 'closed']"/>
+                    <button name="action_mark_discrepancy" string="Record Discrepancy" type="object"
+                            class="btn-warning"
+                            invisible="status in ['verified', 'closed', 'discrepancy']"/>
+                    <button name="action_mark_rejected" string="Reject Check" type="object"
+                            class="btn-danger"
+                            invisible="status in ['verified', 'closed', 'rejected']"/>
+                    <button name="action_mark_not_applicable" string="Mark Not Applicable" type="object"
+                            class="btn-secondary"
+                            invisible="status == 'not_applicable'"/>
+                    <button name="action_approve_close" string="Approve / Close Item" type="object"
+                            class="btn-info"
+                            groups="hr_background_screening.group_screening_md"
+                            invisible="status != 'verified'"/>
+                    <field name="status" widget="statusbar"
+                           statusbar_visible="not_submitted,submitted,pending,verified,closed"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group string="Check Identification">
+                            <field name="case_id"/>
+                            <field name="employee_id"/>
+                            <field name="category"/>
+                            <field name="verification_item"/>
+                            <field name="is_mandatory"/>
+                            <field name="verification_required"/>
+                        </group>
+                        <group string="Source Document">
+                            <field name="source_document"/>
+                            <field name="document_reference_number"/>
+                            <field name="issuing_authority"/>
+                            <field name="date_submitted"/>
+                            <field name="verification_method"/>
+                        </group>
+                    </group>
+                    <group string="Verification Responsibility &amp; Outcome">
+                        <group>
+                            <field name="verification_officer_id"/>
+                            <field name="verification_officer_dept"/>
+                            <field name="date_verified"/>
+                        </group>
+                        <group>
+                            <field name="reviewer_officer_id"/>
+                            <field name="approval_date"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="verification_remarks" placeholder="Enter findings, background search outcomes, and observations..."/>
+                    </group>
+                    <group string="Supporting Evidence / Third-Party Report">
+                        <field name="supporting_evidence" widget="many2many_binary" nolabel="1"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Search View -->
+    <record id="view_hr_screening_check_search" model="ir.ui.view">
+        <field name="name">hr.screening.check.search</field>
+        <field name="model">hr.screening.check</field>
+        <field name="arch" type="xml">
+            <search string="Search Verification Register">
+                <field name="case_id"/>
+                <field name="employee_id"/>
+                <field name="verification_item"/>
+                <field name="source_document"/>
+                <field name="document_reference_number"/>
+                <filter string="Pending Checks" name="pending"
+                        domain="[('status','in',['not_submitted','submitted','pending'])]"/>
+                <filter string="Verified" name="verified"
+                        domain="[('status','in',['verified','closed'])]"/>
+                <filter string="Discrepancies / Failed" name="discrepancy"
+                        domain="[('status','in',['discrepancy','rejected'])]"/>
+                <filter string="Mandatory Checks" name="mandatory"
+                        domain="[('is_mandatory','=',True)]"/>
+                <group>
+                    <filter name="g_case" string="Screening Case" context="{'group_by':'case_id'}"/>
+                    <filter name="g_cat" string="Category" context="{'group_by':'category'}"/>
+                    <filter name="g_status" string="Status" context="{'group_by':'status'}"/>
+                    <filter name="g_officer" string="Verification Officer" context="{'group_by':'verification_officer_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_hr_screening_check_register" model="ir.actions.act_window">
+        <field name="name">Source Document Verification Register</field>
+        <field name="res_model">hr.screening.check</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_hr_screening_check_search"/>
+        <field name="context">{'search_default_pending': 1}</field>
+    </record>
+
+</odoo>

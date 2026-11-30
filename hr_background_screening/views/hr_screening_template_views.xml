@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_hr_screening_template_form" model="ir.ui.view">
+        <field name="name">hr.screening.template.form</field>
+        <field name="model">hr.screening.template</field>
+        <field name="arch" type="xml">
+            <form string="Screening Profile Template">
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="E.g., Senior Management / Finance Roles / Drivers / Standard Staff"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="department_id"/>
+                            <field name="job_id"/>
+                            <field name="active"/>
+                        </group>
+                        <group>
+                            <field name="description" placeholder="Specify applicability criteria..."/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Mandatory &amp; Role-Specific Checks" name="checks">
+                            <field name="line_ids">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="category"/>
+                                    <field name="verification_item"/>
+                                    <field name="is_mandatory"/>
+                                    <field name="default_verification_method"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_hr_screening_template_list" model="ir.ui.view">
+        <field name="name">hr.screening.template.list</field>
+        <field name="model">hr.screening.template</field>
+        <field name="arch" type="xml">
+            <list string="Screening Profile Templates">
+                <field name="name"/>
+                <field name="department_id"/>
+                <field name="job_id"/>
+                <field name="active"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_hr_screening_template" model="ir.actions.act_window">
+        <field name="name">Screening Profile Templates</field>
+        <field name="res_model">hr.screening.template</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+</odoo>

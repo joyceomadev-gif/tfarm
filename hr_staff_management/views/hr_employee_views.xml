@@ -1,0 +1,384 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         EMPLOYEE FORM VIEW EXTENSION
+         Adds tabbed personal data sections to the standard employee form.
+    ════════════════════════════════════════════════════════════════════════ -->
+    <record id="view_employee_form_inherited" model="ir.ui.view">
+        <field name="name">hr.employee.form.staff.mgmt</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_form"/>
+        <field name="arch" type="xml">
+
+            <!-- Button in statusbar to initiate offboarding -->
+            <xpath expr="//header" position="inside">
+                <button name="action_initiate_offboarding"
+                        string="Initiate Offboarding"
+                        type="object"
+                        class="btn-warning"
+                        invisible="active_offboarding_id"/>
+                <button name="action_view_offboarding"
+                        string="View Offboarding"
+                        type="object"
+                        class="btn-secondary"
+                        invisible="offboarding_count == 0"/>
+                <button name="action_approve_onboarding"
+                        string="Approve Onboarding"
+                        type="object"
+                        class="btn-success"
+                        groups="hr.group_hr_manager"
+                        invisible="onboarding_status in ['approved']"/>
+            </xpath>
+
+            <!-- Smart button for offboarding count -->
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_offboarding"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-sign-out"
+                        invisible="offboarding_count == 0">
+                    <field name="offboarding_count" string="Offboarding" widget="statinfo"/>
+                </button>
+            </xpath>
+
+            <!-- Extend the main notebook: add Staff Data tabs -->
+            <xpath expr="//notebook" position="inside">
+
+                <!-- ── Personal Information ── -->
+                <page string="Personal Info" name="personal_info">
+                    <group string="Section A: Personal Information">
+                        <group>
+                            <field name="surname"/>
+                            <field name="first_name"/>
+                            <field name="other_names"/>
+                            <field name="maiden_name"/>
+                            <field name="marital_status"/>
+                            <field name="number_of_children"/>
+                            <field name="number_of_dependants"/>
+                            <field name="height_cm"/>
+                        </group>
+                        <group>
+                            <field name="place_of_birth"/>
+                            <field name="state_of_origin"/>
+                            <field name="lga"/>
+                            <field name="ethnic_group"/>
+                            <field name="religion"/>
+                            <field name="alt_phone"/>
+                            <field name="personal_email"/>
+                            <field name="alt_email"/>
+                        </group>
+                    </group>
+                    <group string="Addresses">
+                        <field name="residential_address" nolabel="1" placeholder="Current Residential Address"/>
+                        <field name="nearest_bus_stop"/>
+                        <field name="permanent_home_address" nolabel="1" placeholder="Permanent Home Address"/>
+                    </group>
+                    <group string="Section B: Employment Details">
+                        <group>
+                            <field name="date_of_first_appointment"/>
+                            <field name="work_location_duty_station"/>
+                            <field name="employment_type"/>
+                            <field name="date_of_confirmation"/>
+                        </group>
+                    </group>
+                </page>
+
+                <!-- ── Statutory IDs ── -->
+                <page string="Statutory IDs" name="statutory_ids"
+                      groups="hr.group_hr_manager">
+                    <div class="alert alert-warning" role="alert">
+                        <strong>Restricted:</strong> Statutory identification numbers are sensitive. Access is limited to HR Managers. Fields are displayed masked.
+                    </div>
+                    <field name="statutory_ids">
+                        <list editable="bottom">
+                            <field name="nin_masked" string="NIN" readonly="1"/>
+                            <field name="bvn_masked" string="BVN" readonly="1"/>
+                            <field name="tin_masked" string="TIN" readonly="1"/>
+                            <field name="tax_state"/>
+                            <field name="rsa_pin"/>
+                            <field name="pfa"/>
+                            <field name="passport_number"/>
+                            <field name="drivers_licence"/>
+                        </list>
+                        <form>
+                            <group string="National IDs (Masked Display)">
+                                <group>
+                                    <field name="nin" password="True" string="NIN (Full — HR Only)"/>
+                                    <field name="nin_masked" string="NIN (Masked)" readonly="1"/>
+                                    <field name="bvn" password="True" string="BVN (Full — HR Only)"/>
+                                    <field name="bvn_masked" string="BVN (Masked)" readonly="1"/>
+                                    <field name="tin" password="True" string="TIN (Full — HR Only)"/>
+                                    <field name="tin_masked" string="TIN (Masked)" readonly="1"/>
+                                    <field name="tax_state"/>
+                                </group>
+                                <group>
+                                    <field name="rsa_pin"/>
+                                    <field name="pfa"/>
+                                    <field name="passport_number"/>
+                                    <field name="passport_expiry"/>
+                                    <field name="drivers_licence"/>
+                                    <field name="drivers_licence_expiry"/>
+                                    <field name="other_id_number"/>
+                                    <field name="other_id_description"/>
+                                </group>
+                            </group>
+                        </form>
+                    </field>
+                </page>
+
+                <!-- ── Bank Details ── -->
+                <page string="Bank Details" name="bank_details"
+                      groups="hr.group_hr_manager">
+                    <field name="bank_detail_ids">
+                        <list editable="bottom">
+                            <field name="is_primary"/>
+                            <field name="bank_name"/>
+                            <field name="account_type"/>
+                            <field name="bank_branch"/>
+                            <field name="account_name"/>
+                            <field name="nuban_masked" string="Account No." readonly="1"/>
+                        </list>
+                        <form>
+                            <group>
+                                <field name="is_primary"/>
+                                <field name="bank_name"/>
+                                <field name="account_type"/>
+                                <field name="bank_branch"/>
+                                <field name="account_name"/>
+                                <field name="nuban" password="True" string="NUBAN (Full — HR Only)"/>
+                                <field name="nuban_masked" string="Account No. (Masked)" readonly="1"/>
+                            </group>
+                        </form>
+                    </field>
+                </page>
+
+                <!-- ── Education ── -->
+                <page string="Education" name="education">
+                    <field name="education_ids">
+                        <list editable="bottom">
+                            <field name="sequence" widget="handle"/>
+                            <field name="institution"/>
+                            <field name="qualification"/>
+                            <field name="course"/>
+                            <field name="date_from"/>
+                            <field name="date_to"/>
+                        </list>
+                    </field>
+                </page>
+
+                <!-- ── Professional Qualifications ── -->
+                <page string="Qualifications" name="qualifications">
+                    <field name="professional_qual_ids">
+                        <list editable="bottom">
+                            <field name="sequence" widget="handle"/>
+                            <field name="awarding_body"/>
+                            <field name="certification"/>
+                            <field name="membership_number"/>
+                            <field name="year"/>
+                            <field name="expiry_date"/>
+                        </list>
+                    </field>
+                </page>
+
+                <!-- ── Work Experience ── -->
+                <page string="Work Experience" name="work_experience">
+                    <field name="work_experience_ids">
+                        <list editable="bottom">
+                            <field name="sequence" widget="handle"/>
+                            <field name="employer"/>
+                            <field name="position"/>
+                            <field name="date_from"/>
+                            <field name="date_to"/>
+                            <field name="reason_for_leaving"/>
+                        </list>
+                    </field>
+                </page>
+
+                <!-- ── Family & Contacts ── -->
+                <page string="Family &amp; Contacts" name="family_contacts">
+                    <group string="Next of Kin">
+                        <field name="kin_ids" nolabel="1">
+                            <list editable="bottom">
+                                <field name="is_primary"/>
+                                <field name="full_name"/>
+                                <field name="relationship"/>
+                                <field name="phone"/>
+                                <field name="alt_phone"/>
+                                <field name="occupation"/>
+                                <field name="email"/>
+                            </list>
+                        </field>
+                    </group>
+                    <group string="Spouse &amp; Dependants">
+                        <field name="dependant_ids" nolabel="1">
+                            <list editable="bottom">
+                                <field name="sequence" widget="handle"/>
+                                <field name="full_name"/>
+                                <field name="relationship"/>
+                                <field name="date_of_birth"/>
+                                <field name="gender"/>
+                                <field name="phone"/>
+                                <field name="occupation"/>
+                            </list>
+                        </field>
+                    </group>
+                    <group string="Emergency Contacts">
+                        <field name="emergency_contact_ids" nolabel="1">
+                            <list editable="bottom">
+                                <field name="is_primary"/>
+                                <field name="full_name"/>
+                                <field name="relationship"/>
+                                <field name="primary_phone"/>
+                                <field name="alt_phone"/>
+                            </list>
+                        </field>
+                    </group>
+                </page>
+
+                <!-- ── References ── -->
+                <page string="References" name="references">
+                    <field name="reference_ids">
+                        <list editable="bottom">
+                            <field name="sequence" widget="handle"/>
+                            <field name="reference_type"/>
+                            <field name="full_name"/>
+                            <field name="designation"/>
+                            <field name="organisation"/>
+                            <field name="phone"/>
+                            <field name="email"/>
+                            <field name="verification_status"/>
+                        </list>
+                        <form>
+                            <group>
+                                <group>
+                                    <field name="reference_type"/>
+                                    <field name="full_name"/>
+                                    <field name="designation"/>
+                                    <field name="organisation"/>
+                                    <field name="relationship"/>
+                                    <field name="phone"/>
+                                    <field name="email"/>
+                                    <field name="address"/>
+                                </group>
+                                <group string="Verification">
+                                    <field name="verification_status"/>
+                                    <field name="verification_date"/>
+                                    <field name="verification_notes"/>
+                                </group>
+                            </group>
+                        </form>
+                    </field>
+                </page>
+
+                <!-- ── Medical (HR Only) ── -->
+                <page string="Medical" name="medical" groups="hr.group_hr_manager">
+                    <div class="alert alert-danger" role="alert">
+                        <strong>Confidential — HR Manager Only:</strong> Medical information is restricted and must only be accessed for lawful HR purposes.
+                    </div>
+                    <field name="medical_id">
+                        <form>
+                            <group>
+                                <group>
+                                    <field name="blood_group"/>
+                                    <field name="genotype"/>
+                                    <field name="fitness_to_work"/>
+                                    <field name="family_physician"/>
+                                    <field name="physician_phone"/>
+                                    <field name="preferred_hospital"/>
+                                </group>
+                                <group>
+                                    <field name="known_allergies"/>
+                                    <field name="chronic_conditions"/>
+                                </group>
+                            </group>
+                            <field name="medical_certificate_attachment" widget="many2many_binary"/>
+                        </form>
+                    </field>
+                </page>
+
+                <!-- ── Guarantors ── -->
+                <page string="Guarantors" name="guarantors">
+                    <field name="guarantor_ids">
+                        <list>
+                            <field name="sequence" widget="handle"/>
+                            <field name="full_name"/>
+                            <field name="occupation"/>
+                            <field name="relationship"/>
+                            <field name="phone"/>
+                            <field name="email"/>
+                            <field name="verification_status"/>
+                        </list>
+                        <form>
+                            <group>
+                                <group>
+                                    <field name="full_name"/>
+                                    <field name="occupation"/>
+                                    <field name="employer_organisation"/>
+                                    <field name="designation"/>
+                                    <field name="relationship"/>
+                                    <field name="phone"/>
+                                    <field name="alt_phone"/>
+                                    <field name="email"/>
+                                </group>
+                                <group>
+                                    <field name="residential_address"/>
+                                    <field name="office_address"/>
+                                    <field name="signature_date"/>
+                                    <field name="verification_status"/>
+                                    <field name="verification_date"/>
+                                    <field name="verification_notes"/>
+                                </group>
+                            </group>
+                            <field name="guarantor_form_attachment" widget="many2many_binary"/>
+                        </form>
+                    </field>
+                </page>
+
+                <!-- ── Onboarding ── -->
+                <page string="Onboarding" name="onboarding" groups="hr.group_hr_manager">
+                    <group string="Onboarding Status">
+                        <group>
+                            <field name="onboarding_status" widget="statusbar"
+                                   statusbar_visible="draft,in_progress,verified,approved"/>
+                            <field name="onboarding_date"/>
+                            <field name="onboarding_officer_id"/>
+                            <field name="data_consent"/>
+                            <field name="employee_declaration_date"/>
+                        </group>
+                        <group string="Final Approval">
+                            <field name="final_onboarding_approval_id"/>
+                            <field name="final_onboarding_approval_date"/>
+                        </group>
+                    </group>
+                    <group string="Document Verification Checklist">
+                        <field name="onboarding_document_ids" nolabel="1">
+                            <list editable="bottom">
+                                <field name="sequence" widget="handle"/>
+                                <field name="document_type"/>
+                                <field name="custom_description"
+                                       invisible="document_type != 'other'"/>
+                                <field name="status"/>
+                                <field name="date_received"/>
+                                <field name="received_by_id"/>
+                                <field name="date_verified"/>
+                                <field name="verified_by_id"/>
+                                <field name="remarks"/>
+                            </list>
+                        </field>
+                    </group>
+                </page>
+
+            </xpath>
+
+            <!-- Hidden computed fields needed by buttons/attrs -->
+            <xpath expr="//sheet" position="inside">
+                <field name="active_offboarding_id" invisible="1"/>
+                <field name="offboarding_count" invisible="1"/>
+                <field name="onboarding_status" invisible="1"/>
+            </xpath>
+
+        </field>
+    </record>
+
+</odoo>

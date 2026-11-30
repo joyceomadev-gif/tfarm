@@ -1,0 +1,304 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ═══════════════════════════════════════════════════════════
+         TRAINING NOMINATION — FORM VIEW
+    ═══════════════════════════════════════════════════════════════ -->
+    <record id="view_hr_training_nomination_form" model="ir.ui.view">
+        <field name="name">hr.training.nomination.form</field>
+        <field name="model">hr.training.nomination</field>
+        <field name="arch" type="xml">
+            <form string="Training Nomination">
+                <header>
+                    <button name="action_submit" string="Submit for Review"
+                            type="object" class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <button name="action_to_supervisor_review" string="Send to Supervisor"
+                            type="object"
+                            invisible="state != 'submitted'"/>
+                    <button name="action_supervisor_recommend" string="Supervisor Recommends"
+                            type="object" class="btn-primary"
+                            invisible="state != 'supervisor_review'"/>
+                    <button name="action_approve" string="Approve Training"
+                            type="object" class="btn-success"
+                            groups="hr.group_hr_manager"
+                            invisible="state != 'hr_review'"/>
+                    <button name="action_reject" string="Reject"
+                            type="object" class="btn-danger"
+                            invisible="state not in ['hr_review', 'supervisor_review']"/>
+                    <button name="action_defer" string="Defer"
+                            type="object"
+                            invisible="state not in ['hr_review', 'supervisor_review']"/>
+                    <button name="action_resubmit_deferred" string="Resubmit"
+                            type="object"
+                            invisible="state != 'deferred'"/>
+                    <button name="action_mark_attended" string="Mark Attended"
+                            type="object" class="btn-primary"
+                            invisible="state != 'approved'"/>
+                    <button name="action_evidence_submitted" string="Submit Evidence"
+                            type="object" class="btn-primary"
+                            invisible="state != 'training_attended'"/>
+                    <button name="action_supervisor_validate" string="Supervisor Validates"
+                            type="object" class="btn-primary"
+                            invisible="state != 'evidence_submitted'"/>
+                    <button name="action_hr_close" string="HR Close &amp; Record"
+                            type="object" class="btn-success"
+                            groups="hr.group_hr_manager"
+                            invisible="state != 'supervisor_validated'"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,submitted,supervisor_review,hr_review,approved,evidence_submitted,supervisor_validated,hr_closed"/>
+                </header>
+                <sheet>
+                    <!-- Three independent status badges -->
+                    <div class="oe_title">
+                        <h1>
+                            <field name="reference" readonly="1"/>
+                            — <field name="training_title" placeholder="Training Title / Programme"/>
+                        </h1>
+                    </div>
+                    <div class="o_row mb-3">
+                        <span class="badge badge-pill mr-2"
+                              invisible="approval_status != 'approved'">
+                            ✓ Training Approved
+                        </span>
+                        <span class="badge badge-pill mr-2"
+                              invisible="completion_status != 'attended'">
+                            ✓ Training Completed
+                        </span>
+                        <span class="badge badge-pill mr-2"
+                              invisible="validation_status != 'validated'">
+                            ✓ Training Validated
+                        </span>
+                    </div>
+
+                    <group string="Section A: Employee Information" col="4">
+                        <field name="employee_id"
+                               readonly="state != 'draft'"/>
+                        <field name="department_id" readonly="1"/>
+                        <field name="job_id" readonly="1" string="Designation"/>
+                        <field name="supervisor_id" readonly="1"/>
+                        <field name="cycle_id"/>
+                        <field name="date_of_recommendation"/>
+                        <field name="initiated_by"/>
+                        <field name="source_technical_eval_id" string="Linked Evaluation"/>
+                    </group>
+
+                    <notebook>
+
+                        <!-- Section B: Nomination -->
+                        <page string="B: Training Request" name="nomination">
+                            <group>
+                                <group>
+                                    <field name="training_category"/>
+                                    <field name="training_category_other"
+                                           invisible="training_category != 'other'"/>
+                                    <field name="delivery_method"/>
+                                    <field name="proposed_provider"/>
+                                    <field name="training_location"/>
+                                    <field name="proposed_start_date"/>
+                                    <field name="proposed_end_date"/>
+                                    <field name="training_duration"/>
+                                </group>
+                                <group string="Budget">
+                                    <field name="estimated_cost"/>
+                                    <field name="other_costs"/>
+                                    <field name="total_budget" readonly="1"/>
+                                </group>
+                            </group>
+                            <group>
+                                <field name="skills_gap"/>
+                                <field name="training_objectives"/>
+                                <field name="benefits_to_employee"/>
+                                <field name="benefits_to_org"/>
+                                <field name="proposed_schedule"/>
+                                <field name="justification"/>
+                            </group>
+                            <field name="brochure_attachment" widget="many2many_binary"
+                                   string="Supporting Documents / Training Brochure"/>
+                        </page>
+
+                        <!-- Section C: Supervisor Review -->
+                        <page string="C: Supervisor Review" name="supervisor_review">
+                            <group>
+                                <group>
+                                    <field name="sv_training_required"/>
+                                    <field name="sv_reviewer_id"/>
+                                    <field name="sv_review_date"/>
+                                    <field name="sv_recommended_provider"/>
+                                    <field name="sv_recommended_period"/>
+                                    <field name="sv_recommended_budget"/>
+                                </group>
+                                <group>
+                                    <field name="sv_gap_assessment"/>
+                                    <field name="sv_role_relevance"/>
+                                    <field name="sv_future_relevance"/>
+                                    <field name="sv_recommendation"/>
+                                    <field name="sv_comments"/>
+                                </group>
+                            </group>
+                        </page>
+
+                        <!-- Section D: HR & Management Approval -->
+                        <page string="D: HR &amp; Management Approval" name="hr_approval">
+                            <group>
+                                <group>
+                                    <field name="hr_budget_available"/>
+                                    <field name="hr_dept_budget_confirmed"/>
+                                    <field name="approved_provider"/>
+                                    <field name="approved_period"/>
+                                    <field name="approved_budget"/>
+                                    <field name="approval_status"/>
+                                    <field name="approved_by"/>
+                                    <field name="approval_date"/>
+                                </group>
+                                <group>
+                                    <field name="hr_recommendation"/>
+                                    <field name="approval_comments"/>
+                                </group>
+                            </group>
+                        </page>
+
+                        <!-- Section E: Attendance & Evidence -->
+                        <page string="E: Attendance &amp; Evidence" name="attendance"
+                              invisible="state not in ['approved', 'training_attended', 'evidence_submitted', 'supervisor_validated', 'hr_closed']">
+                            <field name="attendance_id">
+                                <form>
+                                    <group>
+                                        <group string="Attendance">
+                                            <field name="attended"/>
+                                            <field name="actual_start_date"/>
+                                            <field name="actual_end_date"/>
+                                            <field name="actual_duration"/>
+                                            <field name="actual_provider"/>
+                                            <field name="actual_cost"/>
+                                            <field name="certificate_obtained"/>
+                                            <field name="certification_name"
+                                                   invisible="not certificate_obtained"/>
+                                        </group>
+                                        <group string="Employee Reflection">
+                                            <field name="knowledge_acquired"/>
+                                            <field name="training_experience"/>
+                                            <field name="lessons_learned"/>
+                                            <field name="job_improvement_plan"/>
+                                            <field name="knowledge_application"/>
+                                        </group>
+                                    </group>
+                                    <group string="Mandatory Supporting Documents">
+                                        <field name="certificate_attachment" widget="many2many_binary"/>
+                                        <field name="attendance_evidence" widget="many2many_binary"/>
+                                        <field name="training_report" widget="many2many_binary"/>
+                                        <field name="training_materials" widget="many2many_binary"/>
+                                    </group>
+                                </form>
+                            </field>
+                        </page>
+
+                        <!-- Section F: Supervisor Validation -->
+                        <page string="F: Supervisor Validation" name="validation"
+                              invisible="state not in ['evidence_submitted', 'supervisor_validated', 'hr_closed']">
+                            <field name="validation_id">
+                                <form>
+                                    <group>
+                                        <group>
+                                            <field name="supervisor_id"/>
+                                            <field name="validation_date"/>
+                                            <field name="effectiveness_score" readonly="1"/>
+                                        </group>
+                                        <group string="Validation Checklist">
+                                            <field name="attended"/>
+                                            <field name="successfully_completed"/>
+                                            <field name="certificate_submitted"/>
+                                            <field name="knowledge_demonstrated"/>
+                                            <field name="performance_improved"/>
+                                            <field name="knowledge_applied"/>
+                                            <field name="knowledge_shared"/>
+                                        </group>
+                                    </group>
+                                    <group>
+                                        <field name="effectiveness_assessment"/>
+                                        <field name="outstanding_requirements"/>
+                                        <field name="supervisor_comments"/>
+                                    </group>
+                                </form>
+                            </field>
+                        </page>
+
+                    </notebook>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="activity_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <!-- LIST VIEW -->
+    <record id="view_hr_training_nomination_list" model="ir.ui.view">
+        <field name="name">hr.training.nomination.list</field>
+        <field name="model">hr.training.nomination</field>
+        <field name="arch" type="xml">
+            <list string="Training Nominations"
+                  decoration-success="state=='hr_closed'"
+                  decoration-danger="state=='rejected'"
+                  decoration-warning="state=='deferred'"
+                  decoration-info="state=='approved'">
+                <field name="reference"/>
+                <field name="employee_id"/>
+                <field name="department_id"/>
+                <field name="training_title"/>
+                <field name="training_category"/>
+                <field name="cycle_id"/>
+                <field name="initiated_by"/>
+                <field name="state"/>
+                <field name="approval_status"/>
+                <field name="completion_status"/>
+                <field name="validation_status"/>
+                <field name="approved_budget"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- SEARCH VIEW -->
+    <record id="view_hr_training_nomination_search" model="ir.ui.view">
+        <field name="name">hr.training.nomination.search</field>
+        <field name="model">hr.training.nomination</field>
+        <field name="arch" type="xml">
+            <search string="Search Training Nominations">
+                <field name="reference"/>
+                <field name="employee_id"/>
+                <field name="training_title"/>
+                <field name="cycle_id"/>
+                <filter string="Approved" name="approved"
+                        domain="[('approval_status','=','approved')]"/>
+                <filter string="Pending Validation" name="pending_validation"
+                        domain="[('completion_status','=','attended'),('validation_status','=','pending')]"/>
+                <filter string="Closed" name="closed"
+                        domain="[('state','=','hr_closed')]"/>
+                <filter string="In Progress" name="in_progress"
+                        domain="[('state','not in',['draft','rejected','hr_closed'])]"/>
+                <group>
+                    <filter name="g_employee" string="Employee" context="{'group_by':'employee_id'}"/>
+                    <filter name="g_cycle" string="Performance Cycle" context="{'group_by':'cycle_id'}"/>
+                    <filter name="g_category" string="Category" context="{'group_by':'training_category'}"/>
+                    <filter name="g_state" string="Stage" context="{'group_by':'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- ACTION -->
+    <record id="action_hr_training_nominations" model="ir.actions.act_window">
+        <field name="name">Training Nominations</field>
+        <field name="res_model">hr.training.nomination</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_hr_training_nomination_search"/>
+        <field name="context">{'search_default_in_progress': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No training nominations yet.</p>
+            <p>Create a nomination to begin the training approval workflow.</p>
+        </field>
+    </record>
+
+</odoo>

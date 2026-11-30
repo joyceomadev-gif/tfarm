@@ -1,0 +1,382 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         OFFBOARDING RECORD — FORM VIEW
+    ════════════════════════════════════════════════════════════════════════ -->
+    <record id="view_hr_offboarding_form" model="ir.ui.view">
+        <field name="name">hr.offboarding.record.form</field>
+        <field name="model">hr.offboarding.record</field>
+        <field name="arch" type="xml">
+            <form string="Employee Offboarding">
+                <header>
+                    <button name="action_initiate" string="Initiate Exit"
+                            type="object" class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <button name="action_to_hr_review" string="Start HR Review"
+                            type="object" class="btn-primary"
+                            invisible="state != 'initiated'"/>
+                    <button name="action_to_handover" string="Proceed to Handover"
+                            type="object" class="btn-primary"
+                            invisible="state != 'hr_review'"/>
+                    <button name="action_to_asset_recovery" string="Start Asset Recovery"
+                            type="object" class="btn-primary"
+                            invisible="state != 'handover'"/>
+                    <button name="action_to_it_clearance" string="Start IT Clearance"
+                            type="object" class="btn-warning"
+                            invisible="state not in ['handover', 'asset_recovery']"/>
+                    <button name="action_to_dept_clearance" string="Dept Clearance"
+                            type="object" class="btn-primary"
+                            invisible="state != 'it_clearance'"/>
+                    <button name="action_to_exit_interview" string="Exit Interview"
+                            type="object" class="btn-primary"
+                            invisible="state != 'dept_clearance'"/>
+                    <button name="action_to_finance_settlement" string="Finance Settlement"
+                            type="object" class="btn-primary"
+                            invisible="state != 'exit_interview'"/>
+                    <button name="action_to_exception_mgmt" string="Exception Mgmt"
+                            type="object" class="btn-primary"
+                            invisible="state != 'finance_settlement'"/>
+                    <button name="action_to_documentation" string="Final Documentation"
+                            type="object" class="btn-primary"
+                            invisible="state != 'exception_mgmt'"/>
+                    <button name="action_complete" string="Complete Offboarding"
+                            type="object" class="btn-success"
+                            groups="hr.group_hr_manager"
+                            invisible="state != 'documentation'"/>
+                    <button name="action_cancel" string="Cancel"
+                            type="object" class="btn-danger"
+                            invisible="state in ['completed', 'cancelled']"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,initiated,hr_review,handover,asset_recovery,it_clearance,dept_clearance,exit_interview,finance_settlement,documentation,completed"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="reference" readonly="1"/></h1>
+                    </div>
+
+                    <!-- Section A: Exit Initiation -->
+                    <group string="Section A: Exit Initiation &amp; Record">
+                        <group>
+                            <field name="employee_id"
+                                   readonly="state != 'draft'"/>
+                            <field name="department_id" readonly="1"/>
+                            <field name="job_id" readonly="1"/>
+                            <field name="reporting_manager_id" readonly="1"/>
+                            <field name="employment_type" readonly="1"/>
+                            <field name="date_of_first_appointment" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="exit_type"/>
+                            <field name="exit_type_other"
+                                   invisible="exit_type != 'other'"/>
+                            <field name="exit_initiation_date"/>
+                            <field name="exit_notice_date"/>
+                            <field name="last_working_day"
+                                   help="The last day the employee physically works. Must be set separately from Effective Exit Date."/>
+                            <field name="effective_exit_date"
+                                   help="Formal date employment ends. May differ during garden leave."/>
+                            <field name="proposed_exit_date"/>
+                            <field name="exit_initiated_by"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="reason_remarks"/>
+                    </group>
+                    <group string="Acknowledgement">
+                        <group>
+                            <field name="employee_acknowledged"/>
+                            <field name="employee_ack_date"
+                                   invisible="not employee_acknowledged"/>
+                            <field name="hr_officer_confirmation_id"/>
+                        </group>
+                    </group>
+                    <field name="exit_letter_attachment" widget="many2many_binary"
+                           string="Exit / Resignation Letter Attachment"/>
+
+                    <notebook>
+
+                        <!-- Section B: HR Review -->
+                        <page string="B: HR Review" name="hr_review">
+                            <group>
+                                <group string="Notice Period">
+                                    <field name="notice_period_applicable"/>
+                                    <field name="notice_commencement_date"/>
+                                    <field name="notice_expiry_date"/>
+                                    <field name="notice_served"/>
+                                    <field name="payment_in_lieu_of_notice"/>
+                                </group>
+                                <group string="Leave">
+                                    <field name="outstanding_leave_days"/>
+                                    <field name="leave_encashment_amount"/>
+                                </group>
+                                <group string="Garden Leave / Restrictions">
+                                    <field name="garden_leave_applicable"/>
+                                    <field name="garden_leave_start"
+                                           invisible="not garden_leave_applicable"/>
+                                    <field name="restricted_duties_applicable"/>
+                                    <field name="restricted_duties_start"
+                                           invisible="not restricted_duties_applicable"/>
+                                    <field name="restricted_duties_description"
+                                           invisible="not restricted_duties_applicable"/>
+                                    <field name="non_compete_reaffirmed"/>
+                                </group>
+                                <group string="HR Confirmation">
+                                    <field name="hr_notice_confirmed"/>
+                                </group>
+                            </group>
+                        </page>
+
+                        <!-- Section C: Handover -->
+                        <page string="C: Handover &amp; Knowledge Transfer" name="handover">
+                            <field name="handover_ids">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="item_type"/>
+                                    <field name="item_description"/>
+                                    <field name="status"/>
+                                    <field name="date_completed"/>
+                                    <field name="handed_over_by"/>
+                                    <field name="received_by"/>
+                                    <field name="successor_officer"/>
+                                    <field name="manager_confirmed"/>
+                                    <field name="remarks"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <!-- Section D: Asset Recovery -->
+                        <page string="D: Asset Recovery" name="asset_recovery">
+                            <field name="asset_ids">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="asset_type"/>
+                                    <field name="asset_description"/>
+                                    <field name="asset_id_serial"/>
+                                    <field name="date_issued"/>
+                                    <field name="date_returned"/>
+                                    <field name="return_status"/>
+                                    <field name="condition"/>
+                                    <field name="responsible_officer_id"/>
+                                    <field name="employee_confirmed"/>
+                                    <field name="monetary_value"/>
+                                    <field name="remarks"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <!-- Section E: IT Access -->
+                        <page string="E: IT &amp; Access Revocation" name="it_clearance">
+                            <div class="alert alert-warning" role="alert">
+                                <strong>Important:</strong> IT access revocation must be completed on or before the approved last working day, independent of Finance clearance.
+                            </div>
+                            <field name="it_access_ids">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="access_type"/>
+                                    <field name="system_name"/>
+                                    <field name="employee_username"/>
+                                    <field name="revocation_datetime"/>
+                                    <field name="responsible_it_officer_id"/>
+                                    <field name="revocation_status"/>
+                                    <field name="remarks"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <!-- Section F: Dept Clearance -->
+                        <page string="F: Dept Clearance" name="dept_clearance">
+                            <group>
+                                <field name="all_depts_cleared" readonly="1"/>
+                            </group>
+                            <field name="dept_clearance_ids">
+                                <list>
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="department_name"/>
+                                    <field name="responsible_officer_id"/>
+                                    <field name="clearance_status"/>
+                                    <field name="date_assigned"/>
+                                    <field name="date_cleared"/>
+                                    <field name="dept_head_approved"/>
+                                    <button name="action_clear" string="Clear" type="object"
+                                            class="btn-success btn-sm"
+                                            invisible="clearance_status in ['cleared', 'not_applicable']"/>
+                                    <button name="action_not_applicable" string="N/A" type="object"
+                                            class="btn-secondary btn-sm"
+                                            invisible="clearance_status in ['cleared', 'not_applicable']"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <!-- Section G+H: Confidentiality & Exit Interview -->
+                        <page string="G+H: Exit Interview" name="exit_interview">
+                            <field name="exit_interview_id">
+                                <form>
+                                    <group string="H: Exit Interview">
+                                        <group>
+                                            <field name="interview_conducted"/>
+                                            <field name="interview_date"
+                                                   invisible="not interview_conducted"/>
+                                            <field name="interviewer_id"
+                                                   invisible="not interview_conducted"/>
+                                            <field name="re_employment_eligible"/>
+                                        </group>
+                                        <group invisible="not interview_conducted">
+                                            <field name="reason_for_leaving"/>
+                                            <field name="org_feedback"/>
+                                            <field name="management_feedback"/>
+                                            <field name="environment_feedback"/>
+                                            <field name="remuneration_feedback"/>
+                                            <field name="suggestions"/>
+                                            <field name="reason_for_other_employer"/>
+                                            <field name="hr_observations"/>
+                                        </group>
+                                    </group>
+                                    <field name="interview_attachment" widget="many2many_binary"/>
+                                    <group string="G: Confidentiality &amp; Post-Employment Obligations">
+                                        <field name="confidentiality_obligations_reaffirmed"/>
+                                        <field name="nda_reviewed"/>
+                                        <field name="non_solicitation_reaffirmed"/>
+                                        <field name="non_compete_reviewed"/>
+                                        <field name="ip_obligations_reaffirmed"/>
+                                        <field name="return_delete_company_info"/>
+                                        <field name="exit_declaration_signed"/>
+                                    </group>
+                                    <field name="confidentiality_attachment" widget="many2many_binary"
+                                           string="Signed Confidentiality Declaration"/>
+                                </form>
+                            </field>
+                        </page>
+
+                        <!-- Section I: Settlement -->
+                        <page string="I: Finance &amp; Settlement" name="settlement">
+                            <field name="settlement_ids">
+                                <list editable="bottom" decoration-success="settlement_type=='entitlement'" decoration-danger="settlement_type=='recovery'">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="settlement_type"/>
+                                    <field name="item_category"/>
+                                    <field name="description"/>
+                                    <field name="amount" sum="Total"/>
+                                    <field name="currency_id"/>
+                                    <field name="status"/>
+                                    <field name="settlement_date"/>
+                                    <field name="responsible_department"/>
+                                    <field name="employee_acknowledged"/>
+                                    <field name="remarks"/>
+                                    <field name="signed_amount" sum="Net" string="Net"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <!-- Section J: Exceptions -->
+                        <page string="J: Exceptions" name="exceptions">
+                            <field name="exception_ids">
+                                <list>
+                                    <field name="reference"/>
+                                    <field name="department_raising"/>
+                                    <field name="description"/>
+                                    <field name="monetary_value"/>
+                                    <field name="expected_resolution_date"/>
+                                    <field name="resolution_status"/>
+                                    <field name="waiver_approved"/>
+                                    <button name="action_resolve" string="Resolve" type="object"
+                                            class="btn-success btn-sm"
+                                            invisible="resolution_status in ['resolved', 'waived']"/>
+                                    <button name="action_grant_waiver" string="Waive" type="object"
+                                            class="btn-warning btn-sm"
+                                            invisible="resolution_status in ['resolved', 'waived']"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <!-- Section K: Exit Documents -->
+                        <page string="K: Exit Documents" name="exit_documents">
+                            <field name="exit_document_ids">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="document_type"/>
+                                    <field name="is_required"/>
+                                    <field name="generated_or_attached"/>
+                                    <field name="date_issued"/>
+                                    <field name="issued_by_id"/>
+                                    <field name="remarks"/>
+                                </list>
+                            </field>
+                        </page>
+
+                    </notebook>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="activity_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         OFFBOARDING — LIST VIEW
+    ════════════════════════════════════════════════════════════════════════ -->
+    <record id="view_hr_offboarding_list" model="ir.ui.view">
+        <field name="name">hr.offboarding.record.list</field>
+        <field name="model">hr.offboarding.record</field>
+        <field name="arch" type="xml">
+            <list string="Offboarding Records" decoration-muted="state=='completed'" decoration-danger="state=='cancelled'">
+                <field name="reference"/>
+                <field name="employee_id"/>
+                <field name="department_id"/>
+                <field name="exit_type"/>
+                <field name="exit_initiation_date"/>
+                <field name="last_working_day"/>
+                <field name="effective_exit_date"/>
+                <field name="state"/>
+                <field name="all_depts_cleared"/>
+                <field name="it_clearance_complete"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Search view -->
+    <record id="view_hr_offboarding_search" model="ir.ui.view">
+        <field name="name">hr.offboarding.record.search</field>
+        <field name="model">hr.offboarding.record</field>
+        <field name="arch" type="xml">
+            <search string="Search Offboarding">
+                <field name="reference"/>
+                <field name="employee_id"/>
+                <field name="department_id"/>
+                <filter string="In Progress" name="in_progress"
+                        domain="[('state','not in',['completed','cancelled','draft'])]"/>
+                <filter string="Completed" name="completed"
+                        domain="[('state','=','completed')]"/>
+                <filter string="Pending IT Clearance" name="pending_it"
+                        domain="[('it_clearance_complete','=',False)]"/>
+                <group>
+                    <filter name="group_dept" string="Department" context="{'group_by': 'department_id'}"/>
+                    <filter name="group_exit_type" string="Exit Type" context="{'group_by': 'exit_type'}"/>
+                    <filter name="group_state" string="Stage" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_hr_offboarding" model="ir.actions.act_window">
+        <field name="name">Employee Offboarding</field>
+        <field name="res_model">hr.offboarding.record</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_hr_offboarding_search"/>
+        <field name="context">{'search_default_in_progress': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No offboarding records yet.
+            </p>
+            <p>
+                Use <strong>Initiate Offboarding</strong> from an employee's record
+                to start the exit workflow.
+            </p>
+        </field>
+    </record>
+
+</odoo>

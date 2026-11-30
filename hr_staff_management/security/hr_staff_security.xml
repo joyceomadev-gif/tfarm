@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- ══════════════════════════════════════════════════════════════
+             SECURITY GROUPS
+        ═══════════════════════════════════════════════════════════════════ -->
+        <record id="module_category_hr_staff" model="ir.module.category">
+            <field name="name">HR Staff Management</field>
+            <field name="sequence">9</field>
+        </record>
+
+        <!-- Odoo 19: group grouping is res.groups.privilege (was category_id) -->
+        <record id="privilege_hr_staff" model="res.groups.privilege">
+            <field name="name">HR Staff Management</field>
+            <field name="sequence">9</field>
+            <field name="category_id" ref="module_category_hr_staff"/>
+        </record>
+
+        <!-- HR Staff User: can view personal data tabs (non-sensitive) -->
+        <record id="group_hr_staff_user" model="res.groups">
+            <field name="name">HR Staff User</field>
+            <field name="privilege_id" ref="privilege_hr_staff"/>
+            <field name="implied_ids" eval="[(4, ref('hr.group_hr_user'))]"/>
+        </record>
+
+        <!-- HR Staff Manager: can view sensitive tabs (bank, statutory) -->
+        <record id="group_hr_staff_manager" model="res.groups">
+            <field name="name">HR Staff Manager</field>
+            <field name="privilege_id" ref="privilege_hr_staff"/>
+            <field name="implied_ids" eval="[(4, ref('hr.group_hr_manager'))]"/>
+        </record>
+
+        <!-- ══════════════════════════════════════════════════════════════
+             IR RULES: Medical records — HR Manager only
+        ═══════════════════════════════════════════════════════════════════ -->
+        <record id="rule_employee_medical_hr_manager" model="ir.rule">
+            <field name="name">Employee Medical: HR Manager only</field>
+            <field name="model_id" search="[('model','=','hr.employee.medical')]"/>
+            <field name="domain_force">[(1,'=',1)]</field>
+            <field name="groups" eval="[(4, ref('hr.group_hr_manager'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+
+        <!-- Statutory IDs — HR Manager only -->
+        <record id="rule_employee_statutory_hr_manager" model="ir.rule">
+            <field name="name">Employee Statutory IDs: HR Manager only</field>
+            <field name="model_id" search="[('model','=','hr.employee.statutory')]"/>
+            <field name="domain_force">[(1,'=',1)]</field>
+            <field name="groups" eval="[(4, ref('hr.group_hr_manager'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+
+        <!-- Bank Details — HR Manager only -->
+        <record id="rule_employee_bank_hr_manager" model="ir.rule">
+            <field name="name">Employee Bank Details: HR Manager only</field>
+            <field name="model_id" search="[('model','=','hr.employee.bank')]"/>
+            <field name="domain_force">[(1,'=',1)]</field>
+            <field name="groups" eval="[(4, ref('hr.group_hr_manager'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+
+    </data>
+</odoo>

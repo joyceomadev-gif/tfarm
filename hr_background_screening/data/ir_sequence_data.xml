@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+
+        <record id="seq_screening_case" model="ir.sequence">
+            <field name="name">Background Screening Case Reference</field>
+            <field name="code">hr.screening.case</field>
+            <field name="prefix">SCR/%(year)s/</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+    </data>
+</odoo>
