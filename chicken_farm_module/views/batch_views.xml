@@ -6,9 +6,15 @@
         <field name="arch" type="xml">
             <form>
                 <header>
+                    <button name="action_open_allocate_wizard" string="Allocate to Pens" type="object" class="btn-primary" invisible="state in ('closed', 'cancelled') or remaining_quantity &lt;= 0"/>
                     <field name="allocation_status" widget="statusbar" statusbar_visible="unallocated,partial,full"/>
                 </header>
                 <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_direct_sales" type="object" class="oe_stat_button" icon="fa-shopping-cart" invisible="sale_order_count == 0">
+                            <field name="sale_order_count" widget="statinfo" string="Direct Sales"/>
+                        </button>
+                    </div>
                     <div class="oe_title">
                         <label for="name" string="Batch Reference"/>
                         <h1><field name="name" placeholder="e.g. BATCH/2026/0001"/></h1>
@@ -18,10 +24,20 @@
                             <field name="date"/>
                             <field name="supplier_id"/>
                             <field name="farm_id"/>
+                            <field name="receiving_location_id" readonly="state in ('closed', 'cancelled')"/>
+                            <field name="product_id"/>
+                            <field name="lot_id" invisible="not lot_id"/>
                             <field name="picking_id" invisible="not picking_id"/>
+                            <field name="breed"/>
+                            <field name="expected_maturity_date"/>
+                            <field name="supervisor_id" widget="many2one_avatar_user"/>
+                            <field name="vet_id" widget="many2one_avatar_user"/>
+                            <field name="qa_officer_id" widget="many2one_avatar_user"/>
                         </group>
                         <group string="Bird Numbers &amp; Allocation">
+                            <field name="state" widget="badge"/>
                             <field name="total_quantity" string="Purchased Quantity"/>
+                            <field name="available_receiving_qty" readonly="1"/>
                             <field name="allocated_quantity"/>
                             <field name="remaining_quantity"
                                    decoration-warning="remaining_quantity &gt; 0"

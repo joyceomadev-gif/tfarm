@@ -32,6 +32,13 @@ class BreederBatch(models.Model):
         readonly=True,
         help="The internal stock transfer from main warehouse to this breeding farm."
     )
+    receiving_location_id = fields.Many2one(
+        'stock.location',
+        string='Receiving Location',
+        domain="[('usage', '=', 'internal')]",
+        help="Farm Receiving location holding unallocated breeder chicks for this batch."
+    )
+    lot_id = fields.Many2one('stock.lot', string='Batch Lot / Serial', readonly=True, copy=False)
 
     bird_variant_id = fields.Many2one(
         'product.template',
@@ -39,6 +46,18 @@ class BreederBatch(models.Model):
         required=True,
         domain="[('bird_variant', '=', True)]",
         tracking=True,
+    )
+    egg_product_id = fields.Many2one(
+        'product.product',
+        string='Hatching Egg Product',
+        tracking=True,
+        help="Inventory product used to track hatching eggs collected into the Egg Room and dispatched to the Hatchery."
+    )
+    commercial_egg_product_id = fields.Many2one(
+        'product.product',
+        string='Commercial / Table Egg Product',
+        tracking=True,
+        help="Inventory product used to track non-hatching / commercial eggs collected into the Egg Room for sale."
     )
     standard_id = fields.Many2one(
         'taghini.farm.standard',
@@ -109,6 +128,8 @@ class BreederBatch(models.Model):
 
     # Pen Allocations & Live Roll-up Statistics
     flock_ids = fields.One2many('taghini.breeder.flock', 'batch_id', string='Pen Allocations')
+    sale_order_ids = fields.One2many('sale.order', 'breeder_batch_id', string='Direct Live Sales')
+    sale_order_count = fields.Integer(compute='_compute_sale_order_count', string='Direct Sales')
     flock_count = fields.Integer(compute='_compute_flock_count', string='Pen Series Count')
     allocated_female_qty = fields.Integer(string='Allocated Females', compute='_compute_allocations', store=True)
     remaining_female_qty = fields.Integer(string='Unallocated Females', compute='_compute_allocations', store=True)
@@ -167,12 +188,13 @@ class BreederBatch(models.Model):
             record.stocked_female_qty = max(female_total, 0)
             record.stocked_total_qty = record.stocked_male_qty + record.stocked_female_qty
 
-    @api.depends('flock_ids', 'flock_ids.initial_females', 'flock_ids.initial_males', 'stocked_female_qty', 'stocked_male_qty')
+    @api.depends('flock_ids', 'flock_ids.initial_females', 'flock_ids.initial_males', 'flock_ids.state', 'stocked_female_qty', 'stocked_male_qty')
     def _compute_allocations(self):
         for record in self:
-            record.allocated_female_qty = sum(record.flock_ids.mapped('initial_females'))
+            active_flocks = record.flock_ids.filtered(lambda f: f.state in ('active', 'closed'))
+            record.allocated_female_qty = sum(active_flocks.mapped('initial_females'))
             record.remaining_female_qty = (record.stocked_female_qty or 0) - record.allocated_female_qty
-            record.allocated_male_qty = sum(record.flock_ids.mapped('initial_males'))
+            record.allocated_male_qty = sum(active_flocks.mapped('initial_males'))
             record.remaining_male_qty = (record.stocked_male_qty or 0) - record.allocated_male_qty
 
     @api.depends('flock_ids')
@@ -208,6 +230,41 @@ class BreederBatch(models.Model):
     def _compute_pen_log_count(self):
         for record in self:
             record.pen_log_count = len(record.flock_ids.mapped('pen_log_ids'))
+
+    @api.depends('sale_order_ids')
+    def _compute_sale_order_count(self):
+        for record in self:
+            record.sale_order_count = len(record.sale_order_ids)
+
+    def action_view_direct_sales(self):
+        self.ensure_one()
+        return {
+            'name': _('Direct Live Sales - %s') % self.name,
+            'type': 'ir.actions.act_window',
+            'res_model': 'sale.order',
+            'view_mode': 'list,form',
+            'domain': [('breeder_batch_id', '=', self.id)],
+        }
+
+    def action_open_allocate_wizard(self):
+        """Open the Batch-to-Pen Allocation wizard to create draft breeder pen series."""
+        self.ensure_one()
+        if self.state in ('closed', 'cancelled'):
+            raise UserError(_("Cannot allocate pen series from a closed or cancelled batch."))
+        if self.remaining_female_qty <= 0 and self.remaining_male_qty <= 0:
+            raise UserError(_("This batch has no unallocated birds remaining."))
+        return {
+            'name': _('Allocate Birds to Pens - %s') % self.name,
+            'type': 'ir.actions.act_window',
+            'res_model': 'taghini.batch.allocate.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {
+                'default_batch_type': 'breeder',
+                'default_breeder_batch_id': self.id,
+                'default_farm_id': self.farm_id.id if self.farm_id else False,
+            },
+        }
 
     def action_create_flock(self):
         self.ensure_one()

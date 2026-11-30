@@ -29,7 +29,7 @@ class AbattoirBatch(models.Model):
     production_hours = fields.Float(string='Duration', compute='_compute_duration')
 
     # --- INPUT (From Harvest) ---
-    harvest_id = fields.Many2one('taghini.harvest', string='Source Harvest', domain=[('state', '=', 'done')])
+    harvest_id = fields.Many2one('taghini.harvest', string='Source Harvest', domain=[('state', '=', 'dispatched')])
     pen_id = fields.Many2one('taghini.pen', string='Pen',related='harvest_id.pen_id' )
     batch_id = fields.Many2one('taghini.chicken.batch', string='Batch number', related='harvest_id.flock_id.batch_id')
     breeder_batch_id = fields.Many2one('taghini.breeder.batch', string='Breeder Batch', related='harvest_id.breeder_flock_id.batch_id')
@@ -149,12 +149,30 @@ class AbattoirBatch(models.Model):
     )
 
     # "NO OF DEFECTED CHICKEN" & "%"
+    defects_count = fields.Integer(string='Defected/Rejected')
     defected_birds = fields.Integer(string="No. of Defected Chicken")
     defected_percentage = fields.Float(
         string="% Defected", 
         compute="_compute_verification_stats", 
         store=True
     )
+
+    # --- TRANSIT VARIANCE & RECONCILIATION ---
+    transit_variance = fields.Integer(
+        string="Transit Variance (Dispatched - Arrived)",
+        compute="_compute_transit_variance",
+        store=True,
+    )
+    variance_approved = fields.Boolean(string="Variance Approved", default=False, tracking=True)
+    variance_reason = fields.Char(string="Variance Reason / Investigation", tracking=True)
+    variance_approved_by = fields.Many2one('res.users', string="Variance Approved By", readonly=True)
+    reception_move_id = fields.Many2one('stock.move', string="Reception Stock Move", readonly=True, copy=False)
+    wip_move_id = fields.Many2one('stock.move', string="Slaughter / WIP Move", readonly=True, copy=False)
+    doa_scrap_id = fields.Many2one('stock.scrap', string="DOA Scrap", readonly=True, copy=False)
+    variance_move_id = fields.Many2one('stock.move', string="Transit Variance Move", readonly=True, copy=False)
+    processing_loss_pct = fields.Float(string="Process Loss %", compute="_compute_totals", store=True)
+    loss_approved = fields.Boolean(string="Processing Loss Approved", default=False, tracking=True)
+    loss_approved_by = fields.Many2one('res.users', string="Loss Approved By", readonly=True)
 
     # --- 3. SLAUGHTERING INFO FIELDS (Image 2) ---
     # "Hanging Time" (Start/End) -> "Total hanging hour"
@@ -215,9 +233,11 @@ class AbattoirBatch(models.Model):
             if record.input_weight_kg > 0:
                 record.yield_percentage = (wgt / record.input_weight_kg) * 100
                 record.processing_loss_kg = record.input_weight_kg - wgt
+                record.processing_loss_pct = max((record.processing_loss_kg / record.input_weight_kg) * 100.0, 0.0)
             else:
                 record.yield_percentage = 0.0
                 record.processing_loss_kg = 0.0
+                record.processing_loss_pct = 0.0
 
     @api.depends('birds_arrived', 'weight_arrived', 'mortality_arrived', 'defected_birds')
     def _compute_verification_stats(self):
@@ -252,8 +272,38 @@ class AbattoirBatch(models.Model):
             raise UserError(_("Reception can only be started from Draft."))
         self.state = 'reception'
 
+    @api.depends('input_birds', 'birds_arrived')
+    def _compute_transit_variance(self):
+        for record in self:
+            if record.harvest_id and record.birds_arrived:
+                record.transit_variance = (record.input_birds or 0) - (record.birds_arrived or 0)
+            else:
+                record.transit_variance = 0
+
+    def _get_harvest_bird_info(self):
+        """Return (product, lot, farm, abattoir, batch_vals, source_picking) for the linked harvest."""
+        self.ensure_one()
+        h = self.harvest_id
+        if not h:
+            return False, False, False, self.abattoir_id, {}, False
+        if h.flock_type == 'breeder' and h.breeder_flock_id:
+            bird_tmpl = h.breeder_flock_id.batch_id.bird_variant_id
+            product = bird_tmpl.product_variant_id or bird_tmpl.product_variant_ids[:1]
+            lot = h.breeder_flock_id.batch_id.lot_id
+            farm = h.breeder_flock_id.farm_id
+            batch_vals = {'breeder_batch_id': h.breeder_flock_id.batch_id.id}
+            src_picking = h.breeder_flock_id.batch_id.picking_id
+        else:
+            product = h.flock_id.product_id if h.flock_id else False
+            lot = h.flock_id.batch_id.lot_id if h.flock_id else False
+            farm = h.flock_id.pen_model_id.farm_id if h.flock_id else h.farm_id
+            batch_vals = {'chicken_batch_id': h.flock_id.batch_id.id} if h.flock_id else {}
+            src_picking = h.flock_id.batch_id.picking_id if h.flock_id else False
+        abattoir = self.abattoir_id or (farm.default_abattoir_id if farm else False)
+        return product, lot, farm, abattoir, batch_vals, src_picking
+
     def action_confirm_verification(self):
-        """ Validates reception and moves to Slaughtering """
+        """Validates reception, receives arrived birds from Transit -> Abattoir, and scraps DOA."""
         self.ensure_one()
         if self.state != 'reception':
             raise UserError(_("Verification can only be confirmed during Reception."))
@@ -269,14 +319,195 @@ class AbattoirBatch(models.Model):
                 'def': self.defected_birds,
                 'arr': self.birds_arrived,
             })
+
+        if self.harvest_id and self.harvest_id.state == 'dispatched' and not self.reception_move_id:
+            product, lot, farm, abattoir, batch_vals, src_picking = self._get_harvest_bird_info()
+            abattoir_loc = (
+                (abattoir.abattoir_location_id if abattoir else False)
+                or (self.harvest_id.flock_id.standard_id.abattoir_location_id if self.harvest_id.flock_id else False)
+                or (self.harvest_id.breeder_flock_id.batch_id.standard_id.abattoir_location_id if self.harvest_id.breeder_flock_id else False)
+            )
+            transit_loc = self.harvest_id.transit_location_id or (farm._get_or_create_transit_location() if farm else False)
+            if not abattoir_loc or not transit_loc or not product:
+                raise UserError(_("Missing Abattoir Location, Transit Location, or Bird Product for reception move."))
+
+            move = self.env['stock.move'].sudo().create({
+                'description_picking': f"Abattoir Receipt {self.name} ({self.harvest_id.name})",
+                'product_id': product.id,
+                'product_uom_qty': self.birds_arrived,
+                'product_uom': product.uom_id.id,
+                'location_id': transit_loc.id,
+                'location_dest_id': abattoir_loc.id,
+                'date': fields.Datetime.now(),
+                'company_id': (abattoir_loc.company_id or self.company_id).id,
+                'origin': f"{self.name} <- {self.harvest_id.name}",
+                'farm_id': farm.id if farm else False,
+                'pen_id': self.harvest_id.pen_id.id if self.harvest_id.pen_id else False,
+                'source_picking_id': src_picking.id if src_picking else False,
+                'farm_tx_type': 'abattoir_receipt',
+                'state': 'draft',
+                **batch_vals,
+            })
+            move._action_confirm()
+            move._action_assign()
+            if move.move_line_ids:
+                for ml in move.move_line_ids:
+                    ml.quantity = ml.quantity_product_uom
+                    if lot and not ml.lot_id:
+                        ml.lot_id = lot.id
+            else:
+                self.env['stock.move.line'].sudo().create({
+                    'move_id': move.id,
+                    'product_id': product.id,
+                    'product_uom_id': product.uom_id.id,
+                    'location_id': transit_loc.id,
+                    'location_dest_id': abattoir_loc.id,
+                    'lot_id': lot.id if lot else False,
+                    'quantity': self.birds_arrived,
+                })
+            move.picked = True
+            move._action_done()
+            self.reception_move_id = move.id
+            self.harvest_id.state = 'received'
+
+            if self.mortality_arrived > 0 and not self.doa_scrap_id and abattoir:
+                doa_loc = abattoir._get_or_create_doa_location()
+                doa_scrap = self.env['stock.scrap'].sudo().create({
+                    'product_id': product.id,
+                    'product_uom_id': product.uom_id.id,
+                    'scrap_qty': self.mortality_arrived,
+                    'location_id': abattoir_loc.id,
+                    'scrap_location_id': doa_loc.id,
+                    'lot_id': lot.id if lot else False,
+                    'origin': f"DOA Reception {self.name} ({self.harvest_id.name})",
+                })
+                doa_scrap.action_validate()
+                self.doa_scrap_id = doa_scrap.id
+
         self.state = 'slaughtering'
 
+    def action_approve_transit_variance(self):
+        """Manager approval to clear a farm-to-abattoir transit variance."""
+        self.ensure_one()
+        if self.transit_variance == 0:
+            raise UserError(_("There is no transit variance to approve."))
+        if not self.variance_reason:
+            raise UserError(_("Please enter a Variance Reason / Investigation note before approving."))
+        if not self.variance_move_id:
+            product, lot, farm, abattoir, batch_vals, src_picking = self._get_harvest_bird_info()
+            transit_loc = self.harvest_id.transit_location_id or (farm._get_or_create_transit_location() if farm else False)
+            loss_loc = abattoir._get_or_create_transit_loss_location() if abattoir else False
+            if not transit_loc or not loss_loc or not product:
+                raise UserError(_("Cannot resolve Transit Location, Transit Loss Location, or Bird Product."))
+            qty = abs(self.transit_variance)
+            loc_from = transit_loc if self.transit_variance > 0 else loss_loc
+            loc_to = loss_loc if self.transit_variance > 0 else transit_loc
+            move = self.env['stock.move'].sudo().create({
+                'description_picking': f"Transit Variance {self.name}: {self.variance_reason}",
+                'product_id': product.id,
+                'product_uom_qty': qty,
+                'product_uom': product.uom_id.id,
+                'location_id': loc_from.id,
+                'location_dest_id': loc_to.id,
+                'date': fields.Datetime.now(),
+                'company_id': self.company_id.id,
+                'origin': f"Variance {self.name}",
+                'farm_id': farm.id if farm else False,
+                'pen_id': self.harvest_id.pen_id.id if self.harvest_id.pen_id else False,
+                'source_picking_id': src_picking.id if src_picking else False,
+                'farm_tx_type': 'abattoir_receipt',
+                'state': 'draft',
+                **batch_vals,
+            })
+            move._action_confirm()
+            move._action_assign()
+            if move.move_line_ids:
+                for ml in move.move_line_ids:
+                    ml.quantity = ml.quantity_product_uom
+                    if lot and not ml.lot_id:
+                        ml.lot_id = lot.id
+            else:
+                self.env['stock.move.line'].sudo().create({
+                    'move_id': move.id,
+                    'product_id': product.id,
+                    'product_uom_id': product.uom_id.id,
+                    'location_id': loc_from.id,
+                    'location_dest_id': loc_to.id,
+                    'lot_id': lot.id if lot else False,
+                    'quantity': qty,
+                })
+            move.picked = True
+            move._action_done()
+            self.variance_move_id = move.id
+        self.variance_approved = True
+        self.variance_approved_by = self.env.user
+
     def action_confirm_slaughtering(self):
-        """ Validates slaughter info and moves to Production """
+        """Validates slaughter info, moves live birds to Processing/WIP, and moves to Production."""
         self.ensure_one()
         if self.state != 'slaughtering':
             raise UserError(_("Slaughtering can only be finished from the Slaughtering stage."))
+        if self.transit_variance != 0 and not self.variance_approved:
+            raise UserError(_(
+                "Transit Variance of %(var)d bird(s) (Dispatched: %(disp)d, Arrived: %(arr)d) "
+                "must be investigated and approved by a Manager before finishing slaughtering."
+            ) % {
+                'var': self.transit_variance,
+                'disp': self.input_birds,
+                'arr': self.birds_arrived,
+            })
+
+        if not self.wip_move_id:
+            product, lot, farm, abattoir, batch_vals, src_picking = self._get_harvest_bird_info()
+            abattoir_loc = abattoir.abattoir_location_id if abattoir else False
+            wip_loc = abattoir._get_or_create_wip_location() if abattoir else False
+            slaughter_qty = max((self.birds_arrived or self.input_birds) - (self.mortality_arrived or 0), 0)
+            if abattoir_loc and wip_loc and product and slaughter_qty > 0 and abattoir_loc.id != wip_loc.id:
+                move = self.env['stock.move'].sudo().create({
+                    'description_picking': f"Slaughter / WIP {self.name}",
+                    'product_id': product.id,
+                    'product_uom_qty': slaughter_qty,
+                    'product_uom': product.uom_id.id,
+                    'location_id': abattoir_loc.id,
+                    'location_dest_id': wip_loc.id,
+                    'date': fields.Datetime.now(),
+                    'company_id': self.company_id.id,
+                    'origin': self.name,
+                    'farm_id': farm.id if farm else False,
+                    'pen_id': self.harvest_id.pen_id.id if self.harvest_id.pen_id else False,
+                    'source_picking_id': src_picking.id if src_picking else False,
+                    'farm_tx_type': 'slaughter_wip',
+                    'state': 'draft',
+                    **batch_vals,
+                })
+                move._action_confirm()
+                move._action_assign()
+                if move.move_line_ids:
+                    for ml in move.move_line_ids:
+                        ml.quantity = ml.quantity_product_uom
+                        if lot and not ml.lot_id:
+                            ml.lot_id = lot.id
+                else:
+                    self.env['stock.move.line'].sudo().create({
+                        'move_id': move.id,
+                        'product_id': product.id,
+                        'product_uom_id': product.uom_id.id,
+                        'location_id': abattoir_loc.id,
+                        'location_dest_id': wip_loc.id,
+                        'lot_id': lot.id if lot else False,
+                        'quantity': slaughter_qty,
+                    })
+                move.picked = True
+                move._action_done()
+                self.wip_move_id = move.id
+
         self.state = 'production'
+
+    def action_approve_processing_loss(self):
+        """Manager approval for abattoir processing loss exceeding threshold."""
+        self.ensure_one()
+        self.loss_approved = True
+        self.loss_approved_by = self.env.user
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -352,13 +583,21 @@ class AbattoirBatch(models.Model):
 
         if not self.line_ids:
             raise UserError(_("You cannot post an empty batch. Please add production lines."))
-        
+
+        product_h, lot_h, farm_h, abattoir_h, batch_vals_h, src_picking_h = self._get_harvest_bird_info()
+        threshold = abattoir_h.processing_loss_threshold_pct if abattoir_h else 35.0
+        if threshold > 0 and self.processing_loss_pct > threshold and not self.loss_approved:
+            raise UserError(_(
+                "Processing Loss (%(loss).1f%%) exceeds the configured threshold (%(thresh).1f%%). "
+                "A Manager must click 'Approve Processing Loss' before posting to stock."
+            ) % {'loss': self.processing_loss_pct, 'thresh': threshold})
+
         # 1. Define Locations
-        # Prefer dedicated Abattoir site
         farm = self.harvest_id.flock_id.pen_model_id.farm_id or self.harvest_id.farm_id
         abattoir = self.abattoir_id or (farm.default_abattoir_id if farm else False)
         source_location = (
-            (abattoir.abattoir_location_id if abattoir else False)
+            (abattoir._get_or_create_wip_location() if (abattoir and self.wip_move_id) else False)
+            or (abattoir.abattoir_location_id if abattoir else False)
             or self.harvest_id.flock_id.standard_id.abattoir_location_id
             or self.harvest_id.breeder_flock_id.batch_id.standard_id.abattoir_location_id
         )
@@ -392,8 +631,8 @@ class AbattoirBatch(models.Model):
         production_location = production_loc_record
         stock_move_obj = self.env['stock.move']
         
-        def create_and_force_move(product, qty, uom, loc_from, loc_to, company_id, origin):
-            """ Helper to handle the creation and forcing of a move """
+        def create_and_force_move(product, qty, uom, loc_from, loc_to, company_id, origin, tx_type='finished_output'):
+            """ Helper to handle the creation and forcing of a move with full traceability """
             move = stock_move_obj.sudo().create({
                 'product_id': product.id,
                 'product_uom_qty': qty,
@@ -403,7 +642,12 @@ class AbattoirBatch(models.Model):
                 'date': fields.Datetime.now(),
                 'company_id': company_id.id,
                 'origin': origin,
+                'farm_id': farm_h.id if farm_h else False,
+                'pen_id': self.harvest_id.pen_id.id if self.harvest_id.pen_id else False,
+                'source_picking_id': src_picking_h.id if src_picking_h else False,
+                'farm_tx_type': tx_type,
                 'state': 'draft',
+                **batch_vals_h,
             })
             move._action_confirm()
             move._action_assign()
@@ -453,18 +697,18 @@ class AbattoirBatch(models.Model):
         if not product:
             raise UserError(_("Could not determine the live bird product from the Source Harvest."))
         uom = product.uom_id
-        qty = self.input_birds
+        qty = max((self.birds_arrived or self.input_birds) - (self.mortality_arrived or 0), 0)
 
         if src_company.id == prod_company.id:
             # Same Company
-            create_and_force_move(product, qty, uom, source_location, production_location, prod_company, self.name)
+            create_and_force_move(product, qty, uom, source_location, production_location, prod_company, self.name, tx_type='slaughter_wip')
         else:
             # Inter-Company
             if not transit_loc: raise UserError(_("No Inter-Company Transit Location found."))
             # Step 1: Source -> Transit
-            create_and_force_move(product, qty, uom, source_location, transit_loc, src_company, f"{self.name} (Consume Out)")
+            create_and_force_move(product, qty, uom, source_location, transit_loc, src_company, f"{self.name} (Consume Out)", tx_type='slaughter_wip')
             # Step 2: Transit -> Production
-            create_and_force_move(product, qty, uom, transit_loc, production_location, prod_company, f"{self.name} (Consume In)")
+            create_and_force_move(product, qty, uom, transit_loc, production_location, prod_company, f"{self.name} (Consume In)", tx_type='slaughter_wip')
         # ==========================================================
         # END OF CHANGED BLOCK
         # ==========================================================
@@ -504,16 +748,21 @@ class AbattoirBatch(models.Model):
             # ==========================================================
             # START OF CHANGED BLOCK: INTER-COMPANY PRODUCTION
             # ==========================================================
-            if prod_company.id == dest_company.id:
+            is_residual = (line.category_type == 'residuals' or line.product_id.abattoir_type == 'residuals')
+            line_dest = (abattoir._get_or_create_byproduct_location() if (is_residual and abattoir) else dest_location)
+            line_tx_type = 'byproduct_output' if is_residual else 'finished_output'
+            line_dest_company = line_dest.company_id or self.company_id
+
+            if prod_company.id == line_dest_company.id:
                 # Same Company
-                create_and_force_move(line_product, qty_to_produce, uom_line, production_location, dest_location, prod_company, self.name)
+                create_and_force_move(line_product, qty_to_produce, uom_line, production_location, line_dest, prod_company, self.name, tx_type=line_tx_type)
             else:
                 # Inter-Company
                 if not transit_loc: raise UserError(_("No Inter-Company Transit Location found."))
                 # Step 1: Production -> Transit
-                create_and_force_move(line_product, qty_to_produce, uom_line, production_location, transit_loc, prod_company, f"{self.name} (Prod Out)")
+                create_and_force_move(line_product, qty_to_produce, uom_line, production_location, transit_loc, prod_company, f"{self.name} (Prod Out)", tx_type=line_tx_type)
                 # Step 2: Transit -> Destination
-                create_and_force_move(line_product, qty_to_produce, uom_line, transit_loc, dest_location, dest_company, f"{self.name} (Prod In)")
+                create_and_force_move(line_product, qty_to_produce, uom_line, transit_loc, line_dest, line_dest_company, f"{self.name} (Prod In)", tx_type=line_tx_type)
 
         # Lock the Batch
         self.state = 'done'
@@ -617,7 +866,7 @@ class AbattoirBatch(models.Model):
         # Fallback: return all users in group_taghini_farm_manager
         manager_group = self.env.ref('chicken_farm_module.group_taghini_farm_manager', raise_if_not_found=False)
         if manager_group:
-            return manager_group.users
+            return manager_group.user_ids
         return self.env['res.users']
 
 

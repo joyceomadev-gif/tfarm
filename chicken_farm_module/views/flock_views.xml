@@ -6,9 +6,10 @@
             <form string="Pen Series">
                 <header>
                     <button name="action_add_daily_log" string="Add Daily Log" type="object" class="btn-primary" icon="fa-plus-square" invisible="state != 'active'"/>
+                    <button name="action_create_direct_sale" string="Direct Live Sale" type="object" class="btn-info" icon="fa-shopping-cart" invisible="state != 'active' or current_birds &lt;= 0"/>
                     <button name="action_create_harvest" string="Create Harvest" type="object" class="btn-success" icon="fa-truck" invisible="state != 'active' or current_birds &lt;= 0 or not is_mature"/>
                     <button name="action_open_import_export_wizard" string="Import / Export Logs" type="object" class="btn-secondary" icon="fa-exchange"/>
-                    <button name="action_start_batch" string="Start Series" type="object" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_activate" string="Activate Flock" type="object" class="btn-primary" invisible="state != 'draft'"/>
                     <button name="action_close_batch" string="Close Sseries" type="object" class="btn-secondary" invisible="state != 'active'"/>
                     <button name="action_cancel_batch" string="Cancel" type="object" invisible="state in ('closed', 'cancelled')"/>
                     <button name="action_set_draft" string="Reset to Draft" type="object" invisible="state != 'cancelled'"/>
@@ -27,6 +28,9 @@
                     <div class="oe_button_box" name="button_box">
                         <button name="action_view_harvests" type="object" class="oe_stat_button" icon="fa-truck" invisible="harvest_count == 0">
                             <field name="harvest_count" widget="statinfo" string="Harvests"/>
+                        </button>
+                        <button name="action_view_direct_sales" type="object" class="oe_stat_button" icon="fa-shopping-cart" invisible="sale_order_count == 0">
+                            <field name="sale_order_count" widget="statinfo" string="Direct Sales"/>
                         </button>
                     </div>
                     <div class="oe_title">
@@ -48,7 +52,9 @@
                             <field name="pen_capacity"/>
                             <field name="quantity_placed" readonly="state != 'draft'" decoration-danger="pen_capacity &gt; 0 and quantity_placed &gt; pen_capacity"/>
                             <field name="initial_birds" invisible="1"/>
+                            <field name="direct_sales_qty" readonly="1" invisible="direct_sales_qty == 0"/>
                             <field name="current_birds" readonly="1"/>
+                            <field name="stock_quant_qty" readonly="1"/>
                             <field name="mortality_rate" widget="percentage" readonly="1"/>
                             <field name="current_age" readonly="1"/>
                             <field name="is_mature" readonly="1" widget="boolean_toggle"/>

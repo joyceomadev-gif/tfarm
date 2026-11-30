@@ -1,0 +1,48 @@
+<odoo>
+    <record id="view_taghini_batch_allocate_wizard_form" model="ir.ui.view">
+        <field name="name">taghini.batch.allocate.wizard.form</field>
+        <field name="model">taghini.batch.allocate.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Allocate Batch to Pens">
+                <group>
+                    <group>
+                        <field name="batch_type" invisible="1"/>
+                        <field name="chicken_batch_id" readonly="1" invisible="batch_type != 'broiler'"/>
+                        <field name="breeder_batch_id" readonly="1" invisible="batch_type != 'breeder'"/>
+                        <field name="farm_id" readonly="1"/>
+                        <field name="placement_date"/>
+                        <field name="product_id" invisible="batch_type != 'broiler'" required="batch_type == 'broiler'"/>
+                        <field name="standard_id" invisible="batch_type != 'broiler'" required="batch_type == 'broiler'"/>
+                    </group>
+                    <group>
+                        <field name="available_qty" readonly="1"/>
+                        <field name="available_female_qty" readonly="1" invisible="batch_type != 'breeder'"/>
+                        <field name="available_male_qty" readonly="1" invisible="batch_type != 'breeder'"/>
+                        <field name="total_planned_qty" readonly="1"
+                               decoration-danger="total_planned_qty &gt; available_qty"/>
+                    </group>
+                </group>
+                <div class="alert alert-info mb-2" role="alert">
+                    Allocations are created in <strong>Draft</strong> state. Open each Pen Series and click <strong>Activate Flock</strong> when birds are physically placed to move stock from Farm Receiving into the Pen.
+                </div>
+                <field name="line_ids" context="{'default_farm_id': farm_id}">
+                    <list editable="bottom">
+                        <field name="farm_id" column_invisible="1"/>
+                        <field name="batch_type" column_invisible="1"/>
+                        <field name="pen_id" context="{'default_farm_id': farm_id}"/>
+                        <field name="pen_capacity"/>
+                        <field name="quantity_placed" column_invisible="parent.batch_type != 'broiler'" sum="Total"/>
+                        <field name="initial_females" column_invisible="parent.batch_type != 'breeder'" sum="Females"/>
+                        <field name="initial_males" column_invisible="parent.batch_type != 'breeder'" sum="Males"/>
+                        <field name="total_birds" sum="Total Birds"
+                               decoration-danger="pen_capacity &gt; 0 and total_birds &gt; pen_capacity"/>
+                    </list>
+                </field>
+                <footer>
+                    <button name="action_create_allocations" string="Create Draft Allocations" type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

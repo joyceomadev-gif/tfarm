@@ -1,11 +1,11 @@
 {
     'name': 'Taghini Farm Management',
-    'version': '1.6.4',
+    'version': '1.6.6',
     'author': 'Taghini Foods / Antigravity',
     'license': 'LGPL-3',
     'category': 'Manufacturing/Agriculture',
     'summary': 'Manage Broiler & Breeder Flocks, Daily Operations, Hatching Eggs, Abattoir Production',
-    'depends': ['base', 'stock', 'product', 'mail', 'board'],
+    'depends': ['base', 'stock', 'product', 'sale', 'mail', 'board'],
     'data': [
         'security/taghini_security.xml',
         'security/ir.model.access.csv',
@@ -37,12 +37,15 @@
         'views/bagging_views.xml',
         'views/product_views.xml',
         'views/batch_views.xml',
+        'views/batch_allocate_wizard_views.xml',
         'views/breeder_views.xml',
         'views/breeder_flock_views.xml',
         'views/breeder_pen_log_views.xml',
         'views/breeder_excel_export_wizard_views.xml',
         'views/breeder_egg_room_views.xml',
         'views/breeder_hatchery_views.xml',
+        'views/sale_order_views.xml',
+        'views/lifecycle_report_views.xml',
     ],
     'assets': {
         'web.assets_backend': [

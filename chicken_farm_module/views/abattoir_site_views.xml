@@ -22,9 +22,12 @@
                         </group>
                         <group string="Processing &amp; Cold-Chain Locations">
                             <field name="abattoir_location_id"/>
+                            <field name="wip_location_id"/>
                             <field name="storage_location_id"/>
+                            <field name="byproduct_location_id"/>
                             <field name="cold_room_location_id"/>
                             <field name="freezer_location_id"/>
+                            <field name="processing_loss_threshold_pct"/>
                         </group>
                     </group>
 

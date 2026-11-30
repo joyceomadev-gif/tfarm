@@ -5,7 +5,8 @@
         <field name="arch" type="xml">
             <form string="Breeder Stock Batch">
                 <header>
-                    <button name="action_create_flock" string="Allocate Pen Series" type="object" class="btn-primary" invisible="state in ('closed', 'cancelled') or (remaining_female_qty &lt;= 0 and remaining_male_qty &lt;= 0)"/>
+                    <button name="action_open_allocate_wizard" string="Allocate to Pens" type="object" class="btn-primary" invisible="state in ('closed', 'cancelled') or (remaining_female_qty &lt;= 0 and remaining_male_qty &lt;= 0)"/>
+                    <button name="action_create_flock" string="Allocate Pen Series" type="object" class="btn-secondary" invisible="state in ('closed', 'cancelled') or (remaining_female_qty &lt;= 0 and remaining_male_qty &lt;= 0)"/>
                     <button name="action_export_111_col_excel" string="Export 111-Col Ledger (Excel)" type="object" class="btn-secondary" icon="fa-file-excel-o" invisible="pen_log_count == 0"/>
                     <button name="action_mark_received" string="Mark Received" type="object" class="btn-secondary" invisible="state != 'draft'"/>
                     <button name="action_mark_sorted" string="Mark Sorted" type="object" class="btn-primary" invisible="state != 'received'"/>
@@ -24,6 +25,9 @@
                         <button name="action_view_pen_logs" type="object" class="oe_stat_button" icon="fa-pencil-square-o">
                             <field name="pen_log_count" widget="statinfo" string="Daily Pen Logs"/>
                         </button>
+                        <button name="action_view_direct_sales" type="object" class="oe_stat_button" icon="fa-shopping-cart" invisible="sale_order_count == 0">
+                            <field name="sale_order_count" widget="statinfo" string="Direct Sales"/>
+                        </button>
                     </div>
 
                     <div class="alert alert-warning mb-3" role="alert" invisible="remaining_female_qty == 0 and remaining_male_qty == 0">
@@ -37,6 +41,8 @@
                         <group string="Source &amp; Logistics">
                             <field name="date"/>
                             <field name="farm_id"/>
+                            <field name="receiving_location_id"/>
+                            <field name="lot_id" invisible="not lot_id"/>
                             <field name="picking_id"/>
                             <field name="source_type"/>
                             <field name="source_partner_id"/>
@@ -45,6 +51,8 @@
                         </group>
                         <group string="Bird Variant &amp; Performance Profile">
                             <field name="bird_variant_id" domain="[('bird_variant', '=', True)]"/>
+                            <field name="egg_product_id"/>
+                            <field name="commercial_egg_product_id"/>
                             <field name="standard_id"/>
                             <field name="female_order_qty" readonly="state not in ('draft', 'received')"/>
                             <field name="male_order_qty" readonly="state not in ('draft', 'received')"/>

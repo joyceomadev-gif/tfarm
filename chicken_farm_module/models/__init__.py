@@ -17,3 +17,5 @@ from . import breeder_pen_log
 from . import breeder_egg_room
 from . import breeder_hatchery
 from . import board
+from . import sale_order
+from . import lifecycle_report

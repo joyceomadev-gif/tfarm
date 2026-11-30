@@ -7,6 +7,7 @@
             <form string="Breeder Pen Series">
                 <header>
                     <button name="action_create_daily_log" string="Log Daily Operations" type="object" class="btn-primary" invisible="state != 'active'"/>
+                    <button name="action_create_direct_sale" string="Direct Live Sale" type="object" class="btn-info" icon="fa-shopping-cart" invisible="state != 'active' or (current_females + current_males) &lt;= 0"/>
                     <button name="action_create_harvest" string="Create Harvest" type="object" class="btn-success" icon="fa-truck" invisible="state != 'active' or lifecycle_phase != 'lay' or (current_females + current_males) &lt;= 0"/>
                     <button name="action_export_111_col_excel" string="Export 111-Col Ledger (Excel)" type="object" class="btn-secondary" icon="fa-file-excel-o" invisible="pen_log_count == 0"/>
                     <button name="action_activate" string="Activate Flock" type="object" class="btn-success" invisible="state != 'draft'"/>
@@ -21,6 +22,9 @@
                         </button>
                         <button name="action_view_harvests" type="object" class="oe_stat_button" icon="fa-truck" invisible="harvest_count == 0">
                             <field name="harvest_count" widget="statinfo" string="Harvests"/>
+                        </button>
+                        <button name="action_view_direct_sales" type="object" class="oe_stat_button" icon="fa-shopping-cart" invisible="sale_order_count == 0">
+                            <field name="sale_order_count" widget="statinfo" string="Direct Sales"/>
                         </button>
                     </div>
 
@@ -45,8 +49,10 @@
                             <field name="total_initial_placed" class="fw-bold fs-5" decoration-danger="pen_capacity &gt; 0 and total_initial_placed &gt; pen_capacity"/>
                             <field name="initial_females" readonly="state != 'draft'"/>
                             <field name="initial_males" readonly="state != 'draft'"/>
+                            <field name="direct_sales_qty" readonly="1" invisible="direct_sales_qty == 0"/>
                             <field name="current_females"/>
                             <field name="current_males"/>
+                            <field name="stock_quant_qty" readonly="1"/>
                             <field name="males_per_100_females" decoration-bf="1" decoration-danger="males_per_100_females &lt; 10.0 or males_per_100_females &gt; 12.0"/>
                         </group>
                     </group>

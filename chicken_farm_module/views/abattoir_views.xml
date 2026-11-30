@@ -9,12 +9,20 @@
                     
                     <button name="action_confirm_verification" string="Confirm Verification" type="object" 
                             class="btn-primary" invisible="state != 'reception'"/>
+
+                    <button name="action_approve_transit_variance" string="Approve Transit Variance" type="object"
+                            class="btn-warning" groups="chicken_farm_module.group_taghini_farm_manager"
+                            invisible="transit_variance == 0 or variance_approved or state in ('draft', 'reception', 'done')"/>
                     
                     <button name="action_confirm_slaughtering" string="Finish Slaughtering" type="object" 
                             class="btn-primary" invisible="state != 'slaughtering'"/>
 
                     <button name="action_create_bagging" string="Create Bagging" type="object" 
                             class="btn-primary" invisible="state not in ('production', 'done') or bagging_id"/>
+
+                    <button name="action_approve_processing_loss" string="Approve Processing Loss" type="object"
+                            class="btn-warning" groups="chicken_farm_module.group_taghini_farm_manager"
+                            invisible="state != 'production' or loss_approved"/>
 
                     <button name="action_post_inventory" string="Post to Stock" type="object" 
                             class="btn-success" invisible="state != 'production'"/>
@@ -62,9 +70,12 @@
                             <field name="manager_id" widget="many2one_avatar_user"/>
                         </group> 
                         <group>
-                            <field name="input_birds" options="{'no_create': True}" readonly="True"/>
+                            <field name="input_birds" string="Birds Dispatched" options="{'no_create': True}" readonly="True"/>
                             <field name="input_weight_kg" options="{'no_create': True}" readonly="True"/>
-                            
+                            <field name="transit_variance" decoration-danger="transit_variance != 0 and not variance_approved" decoration-success="transit_variance != 0 and variance_approved" invisible="transit_variance == 0"/>
+                            <field name="variance_reason" invisible="transit_variance == 0" readonly="variance_approved"/>
+                            <field name="variance_approved" invisible="transit_variance == 0" readonly="1"/>
+                            <field name="variance_approved_by" invisible="not variance_approved" readonly="1"/>
                         </group>
                     </group>
 

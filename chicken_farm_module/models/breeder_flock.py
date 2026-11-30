@@ -113,6 +113,11 @@ class BreederFlock(models.Model):
     pen_log_count = fields.Integer(string='Daily Logs Count', compute='_compute_pen_log_count')
     harvest_ids = fields.One2many('taghini.harvest', 'breeder_flock_id', string='Harvest Records')
     harvest_count = fields.Integer(string='Harvest Count', compute='_compute_harvest_count')
+    sale_order_ids = fields.One2many('sale.order', 'breeder_flock_id', string='Direct Live Sales')
+    sale_order_count = fields.Integer(string='Direct Sales Count', compute='_compute_sale_order_count')
+    direct_sales_qty = fields.Integer(string='Direct Sales Qty', compute='_compute_direct_sales_qty', store=True)
+    stock_quant_qty = fields.Float(string='Physical Pen Stock (Inventory)', compute='_compute_stock_quant_qty')
+    placement_move_id = fields.Many2one('stock.move', string='Placement Stock Move', readonly=True, copy=False)
 
     @api.depends('pen_log_ids')
     def _compute_pen_log_count(self):
@@ -123,6 +128,83 @@ class BreederFlock(models.Model):
     def _compute_harvest_count(self):
         for rec in self:
             rec.harvest_count = len(rec.harvest_ids)
+
+    @api.depends('sale_order_ids')
+    def _compute_sale_order_count(self):
+        for rec in self:
+            rec.sale_order_count = len(rec.sale_order_ids)
+
+    @api.depends('sale_order_ids.state', 'sale_order_ids.order_line.qty_delivered')
+    def _compute_direct_sales_qty(self):
+        for rec in self:
+            orders = rec.sale_order_ids.filtered(lambda o: o.state in ('sale', 'done'))
+            lines = orders.mapped('order_line').filtered(
+                lambda l: l.product_id and (l.product_id.product_tmpl_id.bird_variant or l.product_id.bird_variant)
+            )
+            rec.direct_sales_qty = int(sum(lines.mapped('qty_delivered')))
+
+    def _compute_stock_quant_qty(self):
+        Quant = self.env['stock.quant']
+        for rec in self:
+            if not rec.pen_id or not rec.pen_id.location_id or not rec.batch_id.bird_variant_id:
+                rec.stock_quant_qty = 0.0
+                continue
+            prod = rec.batch_id.bird_variant_id.product_variant_id or rec.batch_id.bird_variant_id.product_variant_ids[:1]
+            if not prod:
+                rec.stock_quant_qty = 0.0
+                continue
+            domain = [('location_id', 'child_of', rec.pen_id.location_id.id), ('product_id', '=', prod.id)]
+            if rec.batch_id.lot_id:
+                domain.append(('lot_id', '=', rec.batch_id.lot_id.id))
+            rec.stock_quant_qty = sum(Quant.search(domain).mapped('quantity'))
+
+    def action_view_direct_sales(self):
+        self.ensure_one()
+        return {
+            'name': _('Direct Live Sales - %s') % self.name,
+            'type': 'ir.actions.act_window',
+            'res_model': 'sale.order',
+            'view_mode': 'list,form',
+            'domain': [('breeder_flock_id', '=', self.id)],
+            'context': {
+                'default_is_farm_live_sale': True,
+                'default_farm_id': self.farm_id.id if self.farm_id else False,
+                'default_pen_id': self.pen_id.id if self.pen_id else False,
+                'default_breeder_flock_id': self.id,
+                'default_breeder_batch_id': self.batch_id.id if self.batch_id else False,
+                'default_lot_id': self.batch_id.lot_id.id if self.batch_id.lot_id else False,
+                'default_warehouse_id': self.farm_id.warehouse_id.id if self.farm_id and self.farm_id.warehouse_id else False,
+            },
+        }
+
+    def action_create_direct_sale(self):
+        self.ensure_one()
+        if self.state != 'active':
+            raise UserError(_("You can only create a direct sale from an active Breeder Pen Series."))
+        total_alive = (self.current_females or 0) + (self.current_males or 0)
+        if total_alive <= 0:
+            raise UserError(_("There are no live birds remaining in this pen to sell."))
+        prod = self.batch_id.bird_variant_id.product_variant_id or self.batch_id.bird_variant_id.product_variant_ids[:1]
+        return {
+            'name': _('Direct Live Sale - %s') % self.name,
+            'type': 'ir.actions.act_window',
+            'res_model': 'sale.order',
+            'view_mode': 'form',
+            'target': 'current',
+            'context': {
+                'default_is_farm_live_sale': True,
+                'default_farm_id': self.farm_id.id if self.farm_id else False,
+                'default_pen_id': self.pen_id.id if self.pen_id else False,
+                'default_breeder_flock_id': self.id,
+                'default_breeder_batch_id': self.batch_id.id if self.batch_id else False,
+                'default_lot_id': self.batch_id.lot_id.id if self.batch_id.lot_id else False,
+                'default_warehouse_id': self.farm_id.warehouse_id.id if self.farm_id and self.farm_id.warehouse_id else False,
+                'default_order_line': [(0, 0, {
+                    'product_id': prod.id,
+                    'product_uom_qty': 1,
+                })] if prod else [],
+            },
+        }
 
     def action_export_111_col_excel(self):
         self.ensure_one()
@@ -282,7 +364,8 @@ class BreederFlock(models.Model):
         batches._check_auto_sorted()
         return res
 
-    @api.depends('initial_females', 'initial_males', 'pen_log_ids.closing_females', 'pen_log_ids.closing_males', 'state')
+    @api.depends('initial_females', 'initial_males', 'pen_log_ids.closing_females', 'pen_log_ids.closing_males',
+                 'harvest_ids.birds_received', 'harvest_ids.state', 'direct_sales_qty', 'state')
     def _compute_counts(self):
         for rec in self:
             if rec.state == 'closed':
@@ -293,11 +376,22 @@ class BreederFlock(models.Model):
 
             latest_log = rec.pen_log_ids.sorted('date', reverse=True)
             if latest_log:
-                rec.current_females = latest_log[0].closing_females
-                rec.current_males = latest_log[0].closing_males
+                base_f = latest_log[0].closing_females
+                base_m = latest_log[0].closing_males
             else:
-                rec.current_females = rec.initial_females
-                rec.current_males = rec.initial_males
+                base_f = rec.initial_females
+                base_m = rec.initial_males
+
+            removed = sum(rec.harvest_ids.filtered(lambda h: h.state in ('dispatched', 'received', 'done')).mapped('birds_received')) + (rec.direct_sales_qty or 0)
+            if removed > 0:
+                rem_f = max(base_f - removed, 0)
+                leftover = max(removed - base_f, 0)
+                rem_m = max(base_m - leftover, 0)
+                rec.current_females = rem_f
+                rec.current_males = rem_m
+            else:
+                rec.current_females = base_f
+                rec.current_males = base_m
 
             if rec.current_females > 0:
                 rec.males_per_100_females = round((rec.current_males / rec.current_females) * 100.0, 2)
@@ -411,8 +505,103 @@ class BreederFlock(models.Model):
                     raise ValidationError(_("Pen '%s' is already occupied by an active flock.") % rec.pen_id.name)
 
     def action_activate(self):
+        """Activate Breeder Flock: validate capacity & receiving stock, then move birds into Pen."""
+        Quant = self.env['stock.quant']
         self._check_pen_occupancy()
-        self.write({'state': 'active'})
+        for rec in self:
+            if rec.state != 'draft':
+                continue
+            if not rec.pen_id or not rec.pen_id.location_id:
+                raise UserError(_("You must assign a Pen with a Stock Location before activating the flock."))
+            total_qty = (rec.initial_females or 0) + (rec.initial_males or 0)
+            if total_qty <= 0:
+                raise UserError(_("Initial Females + Males must be greater than zero."))
+
+            rec._check_pen_capacity()
+
+            batch = rec.batch_id
+            if rec.initial_females > batch.remaining_female_qty:
+                raise UserError(_(
+                    "Cannot activate '%(flock)s': %(qty)s females exceed unallocated batch females (%(rem)s)."
+                ) % {
+                    'flock': rec.name,
+                    'qty': f"{rec.initial_females:,}",
+                    'rem': f"{batch.remaining_female_qty:,}",
+                })
+            if rec.initial_males > batch.remaining_male_qty:
+                raise UserError(_(
+                    "Cannot activate '%(flock)s': %(qty)s males exceed unallocated batch males (%(rem)s)."
+                ) % {
+                    'flock': rec.name,
+                    'qty': f"{rec.initial_males:,}",
+                    'rem': f"{batch.remaining_male_qty:,}",
+                })
+
+            farm = rec.pen_id.farm_id
+            receiving_loc = batch.receiving_location_id or farm._get_or_create_receiving_location()
+            pen_loc = rec.pen_id.location_id
+            bird_prod = batch.bird_variant_id.product_variant_id or batch.bird_variant_id.product_variant_ids[:1]
+            if not bird_prod:
+                raise UserError(_("Breeder Batch '%s' has no Bird Product variant.") % batch.name)
+
+            if not rec.placement_move_id:
+                quant_domain = [
+                    ('location_id', 'child_of', receiving_loc.id),
+                    ('product_id', '=', bird_prod.id),
+                ]
+                if batch.lot_id:
+                    quant_domain.append(('lot_id', '=', batch.lot_id.id))
+                available = sum(Quant.search(quant_domain).mapped('quantity'))
+                if available < total_qty:
+                    raise UserError(_(
+                        "Insufficient birds in Farm Receiving Location '%(loc)s'!\n"
+                        "Available: %(avail)s | Required: %(req)s (Product: %(prod)s)."
+                    ) % {
+                        'loc': receiving_loc.display_name,
+                        'avail': f"{int(available):,}",
+                        'req': f"{total_qty:,}",
+                        'prod': bird_prod.display_name,
+                    })
+
+                move = self.env['stock.move'].sudo().create({
+                    'product_id': bird_prod.id,
+                    'product_uom_qty': total_qty,
+                    'product_uom': bird_prod.uom_id.id,
+                    'location_id': receiving_loc.id,
+                    'location_dest_id': pen_loc.id,
+                    'date': rec.start_date or fields.Date.context_today(rec),
+                    'company_id': rec.company_id.id,
+                    'origin': f"{batch.name} -> {rec.name}",
+                    'farm_id': farm.id,
+                    'pen_id': rec.pen_id.id,
+                    'breeder_batch_id': batch.id,
+                    'source_picking_id': batch.picking_id.id if batch.picking_id else False,
+                    'farm_tx_type': 'pen_allocation',
+                    'state': 'draft',
+                })
+                move._action_confirm()
+                move._action_assign()
+                if move.move_line_ids:
+                    for ml in move.move_line_ids:
+                        ml.quantity = ml.quantity_product_uom
+                        if batch.lot_id and not ml.lot_id:
+                            ml.lot_id = batch.lot_id.id
+                else:
+                    self.env['stock.move.line'].sudo().create({
+                        'move_id': move.id,
+                        'product_id': bird_prod.id,
+                        'product_uom_id': bird_prod.uom_id.id,
+                        'location_id': receiving_loc.id,
+                        'location_dest_id': pen_loc.id,
+                        'lot_id': batch.lot_id.id if batch.lot_id else False,
+                        'quantity': total_qty,
+                    })
+                move.picked = True
+                move._action_done()
+                rec.placement_move_id = move.id
+
+            rec.state = 'active'
+            batch._check_auto_sorted()
 
     def action_close(self):
         for rec in self:

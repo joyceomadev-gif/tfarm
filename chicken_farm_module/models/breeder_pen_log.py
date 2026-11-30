@@ -184,8 +184,16 @@ class BreederPenLog(models.Model):
 
     state = fields.Selection([
         ('draft', 'Draft'),
+        ('pending_approval', 'Pending Approval'),
         ('posted', 'Posted / Locked'),
     ], default='draft', required=True, tracking=True)
+    approved_by = fields.Many2one('res.users', string='Approved By', readonly=True, copy=False)
+    transfer_pen_id = fields.Many2one(
+        'taghini.pen', string='Transfer Out Destination Pen',
+        domain="[('farm_id', '=', farm_id), ('id', '!=', pen_id)]",
+        help="Destination pen when transferring birds out of this pen."
+    )
+    transfer_move_id = fields.Many2one('stock.move', string='Inter-Pen Transfer Move', readonly=True, copy=False)
 
     # =========================================================================
     # COMPUTE METHODS
@@ -620,16 +628,36 @@ class BreederPenLog(models.Model):
                 vals['name'] = self.env['ir.sequence'].next_by_code('taghini.breeder.pen.log') or 'New'
         return super().create(vals_list)
 
+    def action_approve_and_post(self):
+        """Manager approval for high-mortality breeder daily logs."""
+        for rec in self:
+            rec.approved_by = self.env.user
+        return self.action_post_log()
+
     def action_post_log(self):
         """
         Post log:
-        1. Create stock move for feed consumption from farm warehouse to virtual production.
-        2. Create stock scrap for bird mortalities.
-        3. Post vet alert chatter message if danger flags are triggered.
-        4. Lock record into 'posted'.
+        1. Check mortality threshold approval gate.
+        2. Create stock move for feed consumption from farm warehouse to virtual production.
+        3. Create stock scrap for bird mortalities and culls/sex-error removals.
+        4. Create stock move for inter-pen transfers out (if transfer_pen_id set).
+        5. Create stock moves for hatching and commercial eggs into Egg Room.
+        6. Post vet alert chatter message if danger flags are triggered.
+        7. Lock record into 'posted'.
         """
         for rec in self:
             if rec.state == 'posted':
+                continue
+
+            total_mort = (rec.female_mortality or 0) + (rec.male_mortality or 0)
+            opening_total = (rec.opening_females or 0) + (rec.opening_males or 0)
+            threshold = rec.farm_id.mortality_approval_threshold_pct if rec.farm_id else 0.0
+            mort_pct = (total_mort / opening_total * 100.0) if opening_total > 0 else 0.0
+            if threshold > 0 and total_mort > 0 and mort_pct > threshold and not rec.approved_by:
+                rec.state = 'pending_approval'
+                rec.message_post(
+                    body=_("Daily breeder mortality %.2f%% exceeds threshold %.2f%%. Pending Farm Manager approval.") % (mort_pct, threshold)
+                )
                 continue
 
             # 1. Feed Stock Move
@@ -655,20 +683,124 @@ class BreederPenLog(models.Model):
                     move.picked = True
                     move._action_done()
 
-            # 2. Mortality Scraps
+            # 2. Mortality & Culling Scraps
             total_mort = (rec.female_mortality or 0) + (rec.male_mortality or 0)
-            if total_mort > 0 and rec.batch_id.bird_variant_id:
+            total_culls = (rec.female_culls or 0) + (rec.male_culls or 0) + (rec.sex_error_removals or 0)
+            if (total_mort > 0 or total_culls > 0) and rec.batch_id.bird_variant_id:
                 bird_prod = self.env['product.product'].search([
                     ('product_tmpl_id', '=', rec.batch_id.bird_variant_id.id)
                 ], limit=1)
+                lot = rec.batch_id.lot_id
                 if bird_prod and rec.pen_id.location_id:
-                    self.env['stock.scrap'].create({
+                    if total_mort > 0:
+                        mort_loc = rec.farm_id._get_or_create_scrap_location('mortality')
+                        self.env['stock.scrap'].create({
+                            'product_id': bird_prod.id,
+                            'scrap_qty': total_mort,
+                            'product_uom_id': bird_prod.uom_id.id,
+                            'location_id': rec.pen_id.location_id.id,
+                            'scrap_location_id': mort_loc.id,
+                            'lot_id': lot.id if lot else False,
+                            'origin': f"Breeder Mortality: {rec.name} ({rec.date})",
+                        }).action_validate()
+                    if total_culls > 0:
+                        cull_loc = rec.farm_id._get_or_create_scrap_location('culling')
+                        self.env['stock.scrap'].create({
+                            'product_id': bird_prod.id,
+                            'scrap_qty': total_culls,
+                            'product_uom_id': bird_prod.uom_id.id,
+                            'location_id': rec.pen_id.location_id.id,
+                            'scrap_location_id': cull_loc.id,
+                            'lot_id': lot.id if lot else False,
+                            'origin': f"Breeder Culling/Sex-Error: {rec.name} ({rec.date})",
+                        }).action_validate()
+
+            # 2b. Inter-Pen Transfers Out
+            total_out = (rec.females_out or 0) + (rec.males_out or 0)
+            if total_out > 0 and rec.transfer_pen_id and rec.transfer_pen_id.location_id and not rec.transfer_move_id and rec.batch_id.bird_variant_id:
+                bird_prod = self.env['product.product'].search([
+                    ('product_tmpl_id', '=', rec.batch_id.bird_variant_id.id)
+                ], limit=1)
+                lot = rec.batch_id.lot_id
+                if bird_prod and rec.pen_id.location_id:
+                    t_move = self.env['stock.move'].sudo().create({
                         'product_id': bird_prod.id,
-                        'scrap_qty': total_mort,
-                        'product_uom_id': bird_prod.uom_id.id,
+                        'description_picking': f"Inter-Pen Transfer {rec.pen_id.name} -> {rec.transfer_pen_id.name}",
+                        'product_uom_qty': total_out,
+                        'product_uom': bird_prod.uom_id.id,
                         'location_id': rec.pen_id.location_id.id,
-                        'origin': f"Breeder Mortality: {rec.name} ({rec.date})",
-                    }).action_validate()
+                        'location_dest_id': rec.transfer_pen_id.location_id.id,
+                        'company_id': rec.company_id.id,
+                        'origin': rec.name,
+                        'farm_id': rec.farm_id.id,
+                        'pen_id': rec.pen_id.id,
+                        'breeder_batch_id': rec.batch_id.id,
+                        'farm_tx_type': 'inter_pen',
+                        'state': 'draft',
+                    })
+                    t_move._action_confirm()
+                    t_move._action_assign()
+                    if t_move.move_line_ids:
+                        for ml in t_move.move_line_ids:
+                            ml.quantity = ml.quantity_product_uom
+                            if lot and not ml.lot_id:
+                                ml.lot_id = lot.id
+                    else:
+                        self.env['stock.move.line'].sudo().create({
+                            'move_id': t_move.id,
+                            'product_id': bird_prod.id,
+                            'product_uom_id': bird_prod.uom_id.id,
+                            'location_id': rec.pen_id.location_id.id,
+                            'location_dest_id': rec.transfer_pen_id.location_id.id,
+                            'lot_id': lot.id if lot else False,
+                            'quantity': total_out,
+                        })
+                    t_move.picked = True
+                    t_move._action_done()
+                    rec.transfer_move_id = t_move.id
+
+            # 2c. Egg Collection Stock Moves (Hatching + Commercial Eggs -> Egg Room)
+            egg_room_loc = rec.farm_id._get_or_create_egg_location('egg_room') if (rec.farm_id and rec.farm_id.warehouse_id) else False
+            prod_loc = self.env['stock.location'].search([('usage', '=', 'production'), ('company_id', 'in', [rec.company_id.id, False])], limit=1)
+            if egg_room_loc and prod_loc:
+                egg_pairs = []
+                if (rec.hatching_eggs or 0) > 0 and rec.batch_id.egg_product_id:
+                    egg_pairs.append((rec.batch_id.egg_product_id, rec.hatching_eggs, 'Hatching Eggs'))
+                commercial_eggs = max((rec.total_eggs_collected or 0) - (rec.hatching_eggs or 0), 0)
+                if commercial_eggs > 0 and rec.batch_id.commercial_egg_product_id:
+                    egg_pairs.append((rec.batch_id.commercial_egg_product_id, commercial_eggs, 'Commercial Eggs'))
+                for egg_prod, egg_qty, label in egg_pairs:
+                    egg_move = self.env['stock.move'].sudo().create({
+                        'product_id': egg_prod.id,
+                        'description_picking': f"{label} Collection: {rec.flock_id.name} ({rec.date})",
+                        'product_uom_qty': egg_qty,
+                        'product_uom': egg_prod.uom_id.id,
+                        'location_id': prod_loc.id,
+                        'location_dest_id': egg_room_loc.id,
+                        'company_id': rec.company_id.id,
+                        'origin': rec.name,
+                        'farm_id': rec.farm_id.id,
+                        'pen_id': rec.pen_id.id,
+                        'breeder_batch_id': rec.batch_id.id,
+                        'farm_tx_type': 'egg_collection',
+                        'state': 'draft',
+                    })
+                    egg_move._action_confirm()
+                    egg_move._action_assign()
+                    if egg_move.move_line_ids:
+                        for ml in egg_move.move_line_ids:
+                            ml.quantity = ml.quantity_product_uom
+                    else:
+                        self.env['stock.move.line'].sudo().create({
+                            'move_id': egg_move.id,
+                            'product_id': egg_prod.id,
+                            'product_uom_id': egg_prod.uom_id.id,
+                            'location_id': prod_loc.id,
+                            'location_dest_id': egg_room_loc.id,
+                            'quantity': egg_qty,
+                        })
+                    egg_move.picked = True
+                    egg_move._action_done()
 
             # 3. Vet Chatter Notification
             if rec.danger_count > 0 and rec.batch_id.vet_id:

@@ -15,71 +15,6 @@ class FarmDailyLog(models.Model):
         index=True,
         help="Unique system sequence generated log identifier (e.g. LOG/2026/00001)."
     )
-
-    @api.model
-    def _register_hook(self):
-        super()._register_hook()
-        # Fail-Safe Schema Protection: Ensure stored columns exist in PostgreSQL
-        # Even if Odoo is started without -u or if migration is pending, this guarantees
-        # that ORM queries will never crash with psycopg2.errors.UndefinedColumn.
-        try:
-            self.env.cr.execute("""
-                ALTER TABLE taghini_daily_log 
-                    ADD COLUMN IF NOT EXISTS feed_product_id integer REFERENCES product_product(id) ON DELETE SET NULL,
-                    ADD COLUMN IF NOT EXISTS farm_id integer REFERENCES taghini_farm(id) ON DELETE SET NULL,
-                    ADD COLUMN IF NOT EXISTS warehouse_id integer REFERENCES stock_warehouse(id) ON DELETE SET NULL,
-                    ADD COLUMN IF NOT EXISTS name varchar,
-                    ADD COLUMN IF NOT EXISTS has_escalated_remarks boolean DEFAULT false,
-                    ADD COLUMN IF NOT EXISTS vet_notified boolean DEFAULT false;
-
-                ALTER TABLE taghini_flock 
-                    ADD COLUMN IF NOT EXISTS warehouse_id integer REFERENCES stock_warehouse(id) ON DELETE SET NULL,
-                    ADD COLUMN IF NOT EXISTS pen_model_id integer REFERENCES taghini_pen(id) ON DELETE SET NULL,
-                    ADD COLUMN IF NOT EXISTS batch_id integer REFERENCES taghini_chicken_batch(id) ON DELETE SET NULL;
-            """)
-        except Exception:
-            pass
-
-        # Auto-Migration Detection Rule:
-        # Check if the installed version in DB is behind the manifest version
-        try:
-            self._check_and_trigger_migration_rule()
-        except Exception:
-            pass
-
-    @api.model
-    def _check_and_trigger_migration_rule(self):
-        """
-        Rule: If code version is newer than installed version in database,
-        mark chicken_farm_module as 'to upgrade' so Odoo automatically performs
-        the upgrade and migration scripts.
-        """
-        from odoo.tools.parse_version import parse_version
-        import logging
-        logger = logging.getLogger(__name__)
-
-        self.env.cr.execute("""
-            SELECT latest_version, state 
-            FROM ir_module_module 
-            WHERE name = 'chicken_farm_module' 
-            LIMIT 1;
-        """)
-        row = self.env.cr.fetchone()
-        if not row:
-            return
-        installed_ver, state = row
-        manifest_ver = '19.0.1.6.2'
-        if state == 'installed' and installed_ver and parse_version(installed_ver) < parse_version(manifest_ver):
-            logger.warning(
-                "[chicken_farm_module] AUTO-MIGRATION RULE: Installed DB version is '%s' but codebase is '%s'. "
-                "Marking module 'to upgrade' to trigger migration scripts automatically.",
-                installed_ver, manifest_ver
-            )
-            self.env.cr.execute("""
-                UPDATE ir_module_module 
-                SET state = 'to upgrade' 
-                WHERE name = 'chicken_farm_module';
-            """)
     flock_id = fields.Many2one('taghini.flock', string='Flock/Batch', required=True, ondelete='cascade')
     pen_id = fields.Many2one('stock.location', related='flock_id.pen_id', store=True, string="Pen Location", readonly=True)
     # === Farm & Warehouse chain (drives stock moves) ===
@@ -89,12 +24,20 @@ class FarmDailyLog(models.Model):
     company_id = fields.Many2one('res.company', string='Company', related='flock_id.company_id', store=True, readonly=True)
     date = fields.Date(string='Date', default=fields.Date.context_today, required=True)
     age_day = fields.Integer(string='Age', compute='_compute_age_day', store=True)
-    state = fields.Selection([('draft', 'Draft'), ('done', 'Posted')], default='draft', string='Status')
+    state = fields.Selection([
+        ('draft', 'Draft'),
+        ('pending_approval', 'Pending Approval'),
+        ('done', 'Posted'),
+    ], default='draft', string='Status', tracking=True)
+    approved_by = fields.Many2one('res.users', string='Approved By', readonly=True, copy=False)
 
     # --- 1. MORTALITY & BIRDS ---
     birds_count = fields.Integer(string='Start Birds', compute='_compute_daily_metrics', store=True, help="Birds alive at start of day")
     mortality = fields.Integer(string='Mortality', default=0)
     scrap_id = fields.Many2one('stock.scrap', string='Related Scrap', readonly=True)
+    culling_qty = fields.Integer(string='Approved Culling', default=0)
+    culling_reason = fields.Char(string='Culling Reason')
+    culling_scrap_id = fields.Many2one('stock.scrap', string='Culling Scrap', readonly=True)
     daily_mortality_percent = fields.Float(string='Daily Mort %', compute='_compute_daily_metrics', store=True, digits=(16, 2))
     cumm_mortality = fields.Integer(string='Cumm. Mortality', compute='_compute_cumulative_stats', store=True)
     cumm_mortality_percent = fields.Float(string='Cumm. Mort %', compute='_compute_cumulative_stats', store=True, digits=(16, 2))
@@ -246,8 +189,8 @@ class FarmDailyLog(models.Model):
             record.cumm_actual_feed_g = 0.0
             record.cumm_expected_feed_g = 0.0
 
-    @api.depends('flock_id.log_ids.mortality', 'flock_id.log_ids.harvested_qty',
-                 'date', 'flock_id.initial_birds', 'mortality', 'feed_consumed_g')
+    @api.depends('flock_id.log_ids.mortality', 'flock_id.log_ids.culling_qty', 'flock_id.log_ids.harvested_qty',
+                 'date', 'flock_id.initial_birds', 'mortality', 'culling_qty', 'feed_consumed_g')
     def _compute_daily_metrics(self):
         flocks = self.mapped('flock_id')
         for flock in flocks:
@@ -265,7 +208,7 @@ class FarmDailyLog(models.Model):
                     else:
                         log.daily_mortality_percent = 0.0
                         log.feed_per_bird_g = 0.0
-                running_gone += (log.mortality or 0) + (log.harvested_qty or 0)
+                running_gone += (log.mortality or 0) + (log.culling_qty or 0) + (log.harvested_qty or 0)
 
         for record in self.filtered(lambda r: not r.flock_id):
             record.birds_count = 0
@@ -376,25 +319,17 @@ class FarmDailyLog(models.Model):
     # -------------------------------------------------------------------------
     # POST LOG ACTION
     # -------------------------------------------------------------------------
+    def action_approve_and_post(self):
+        """Manager approval for high-mortality daily logs."""
+        for record in self:
+            record.approved_by = self.env.user
+        return self.action_post_log()
+
     def action_post_log(self):
         """Posts mortality scraps and stock moves for feed & medications."""
         for record in self:
             if record.state == 'done':
                 continue
-
-            # 1. Mortality → scrap
-            if record.mortality > 0 and not record.scrap_id:
-                if not record.flock_id.pen_id:
-                    raise UserError(_("Please set a Pen Location on the Flock."))
-                scrap = self.env['stock.scrap'].create({
-                    'product_id': record.flock_id.product_id.id,
-                    'scrap_qty': record.mortality,
-                    'location_id': record.flock_id.pen_id.id,
-                    'origin': f"Mortality {record.flock_id.name} - Day {record.age_day}",
-                    'state': 'done'
-                })
-                scrap.action_validate()
-                record.scrap_id = scrap.id
 
             # Resolve warehouse from farm
             farm = record.flock_id.pen_model_id.farm_id
@@ -404,7 +339,50 @@ class FarmDailyLog(models.Model):
                     "has no warehouse linked.\n\nPlease open the Pen → set its Farm → "
                     "ensure the Farm has a Warehouse."
                 ))
+            threshold = farm.mortality_approval_threshold_pct or 0.0
+            mort_pct = (record.daily_mortality_percent or 0.0) * 100.0
+            if threshold > 0 and record.mortality > 0 and mort_pct > threshold and not record.approved_by:
+                record.state = 'pending_approval'
+                record.message_post(
+                    body=_("Daily mortality %.2f%% exceeds threshold %.2f%%. Pending Farm Manager approval.") % (mort_pct, threshold)
+                )
+                continue
             warehouse = farm.warehouse_id
+            lot = record.flock_id.batch_id.lot_id
+
+            # 1. Mortality → scrap
+            if record.mortality > 0 and not record.scrap_id:
+                if not record.flock_id.pen_id:
+                    raise UserError(_("Please set a Pen Location on the Flock."))
+                mort_loc = farm._get_or_create_scrap_location('mortality')
+                scrap = self.env['stock.scrap'].create({
+                    'product_id': record.flock_id.product_id.id,
+                    'product_uom_id': record.flock_id.product_id.uom_id.id,
+                    'scrap_qty': record.mortality,
+                    'location_id': record.flock_id.pen_id.id,
+                    'scrap_location_id': mort_loc.id,
+                    'lot_id': lot.id if lot else False,
+                    'origin': f"Mortality {record.flock_id.name} - Day {record.age_day}",
+                })
+                scrap.action_validate()
+                record.scrap_id = scrap.id
+
+            # 1b. Approved Culling → scrap
+            if record.culling_qty > 0 and not record.culling_scrap_id:
+                if not record.flock_id.pen_id:
+                    raise UserError(_("Please set a Pen Location on the Flock."))
+                cull_loc = farm._get_or_create_scrap_location('culling')
+                cull_scrap = self.env['stock.scrap'].create({
+                    'product_id': record.flock_id.product_id.id,
+                    'product_uom_id': record.flock_id.product_id.uom_id.id,
+                    'scrap_qty': record.culling_qty,
+                    'location_id': record.flock_id.pen_id.id,
+                    'scrap_location_id': cull_loc.id,
+                    'lot_id': lot.id if lot else False,
+                    'origin': f"Culling ({record.culling_reason or 'Approved'}) {record.flock_id.name} - Day {record.age_day}",
+                })
+                cull_scrap.action_validate()
+                record.culling_scrap_id = cull_scrap.id
 
             production_location = self.env['stock.location'].search([
                 ('usage', '=', 'production'),

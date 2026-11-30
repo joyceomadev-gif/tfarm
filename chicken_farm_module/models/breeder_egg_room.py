@@ -44,6 +44,8 @@ class BreederEggRoom(models.Model):
         ('draft', 'Draft'),
         ('confirmed', 'Confirmed / Dispatched'),
     ], default='draft', required=True, tracking=True)
+    dispatch_move_id = fields.Many2one('stock.move', string='Hatchery Dispatch Move', readonly=True, copy=False)
+    reject_scrap_id = fields.Many2one('stock.scrap', string='Egg Room Reject Scrap', readonly=True, copy=False)
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -157,7 +159,57 @@ class BreederEggRoom(models.Model):
             rec.danger_count = len(dangers)
 
     def action_confirm_dispatch(self):
-        self.write({'state': 'confirmed'})
+        for rec in self:
+            if rec.state != 'draft':
+                continue
+            egg_prod = rec.batch_id.egg_product_id
+            if egg_prod and rec.farm_id and rec.farm_id.warehouse_id:
+                egg_room_loc = rec.farm_id._get_or_create_egg_location('egg_room')
+                if (rec.rejected_in_room or 0) > 0 and not rec.reject_scrap_id:
+                    loss_loc = rec.farm_id._get_or_create_scrap_location('mortality')
+                    scrap = self.env['stock.scrap'].sudo().create({
+                        'product_id': egg_prod.id,
+                        'product_uom_id': egg_prod.uom_id.id,
+                        'scrap_qty': rec.rejected_in_room,
+                        'location_id': egg_room_loc.id,
+                        'scrap_location_id': loss_loc.id,
+                        'origin': f"Egg Room Rejects {rec.name} ({rec.date})",
+                    })
+                    scrap.action_validate()
+                    rec.reject_scrap_id = scrap.id
+                if (rec.dispatched_to_hatchery or 0) > 0 and not rec.dispatch_move_id:
+                    hatchery_loc = rec.farm_id._get_or_create_egg_location('hatchery')
+                    move = self.env['stock.move'].sudo().create({
+                        'product_id': egg_prod.id,
+                        'product_uom_qty': rec.dispatched_to_hatchery,
+                        'product_uom': egg_prod.uom_id.id,
+                        'location_id': egg_room_loc.id,
+                        'location_dest_id': hatchery_loc.id,
+                        'company_id': rec.company_id.id,
+                        'origin': rec.dispatch_note_no or rec.name,
+                        'farm_id': rec.farm_id.id,
+                        'breeder_batch_id': rec.batch_id.id,
+                        'farm_tx_type': 'egg_dispatch',
+                        'state': 'draft',
+                    })
+                    move._action_confirm()
+                    move._action_assign()
+                    if move.move_line_ids:
+                        for ml in move.move_line_ids:
+                            ml.quantity = ml.quantity_product_uom
+                    else:
+                        self.env['stock.move.line'].sudo().create({
+                            'move_id': move.id,
+                            'product_id': egg_prod.id,
+                            'product_uom_id': egg_prod.uom_id.id,
+                            'location_id': egg_room_loc.id,
+                            'location_dest_id': hatchery_loc.id,
+                            'quantity': rec.dispatched_to_hatchery,
+                        })
+                    move.picked = True
+                    move._action_done()
+                    rec.dispatch_move_id = move.id
+            rec.state = 'confirmed'
 
     def write(self, vals):
         res = super().write(vals)

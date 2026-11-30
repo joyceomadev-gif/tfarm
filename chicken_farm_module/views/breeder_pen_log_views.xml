@@ -6,8 +6,9 @@
         <field name="arch" type="xml">
             <form string="Breeder Daily Pen Ledger">
                 <header>
-                    <button name="action_post_log" string="Post Daily Log" type="object" class="btn-primary" invisible="state == 'posted'"/>
-                    <field name="state" widget="statusbar" statusbar_visible="draft,posted"/>
+                    <button name="action_post_log" string="Post Daily Log" type="object" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_approve_and_post" string="Approve &amp; Post" type="object" class="btn-warning" groups="chicken_farm_module.group_taghini_farm_manager" invisible="state != 'pending_approval'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,pending_approval,posted"/>
                 </header>
                 <sheet>
                     <div class="alert alert-danger mb-2" role="alert" invisible="danger_count == 0">
@@ -63,6 +64,7 @@
                                     <field name="male_culls" readonly="state == 'posted'"/>
                                     <field name="males_in" readonly="state == 'posted'"/>
                                     <field name="males_out" readonly="state == 'posted'"/>
+                                    <field name="transfer_pen_id" readonly="state == 'posted'" invisible="females_out + males_out &lt;= 0"/>
                                     <field name="closing_males" readonly="1" class="fw-bold fs-5"/>
                                     <field name="male_daily_mort_pct" widget="percentage" readonly="1"/>
                                     <field name="male_cum_mortality" readonly="1"/>

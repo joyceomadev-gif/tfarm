@@ -37,6 +37,42 @@ class TaghiniFarm(models.Model):
         related='warehouse_id.lot_stock_id', store=True, readonly=True,
         help="Automatically set from the warehouse. Feed and meds are drawn from here."
     )
+    receiving_location_id = fields.Many2one(
+        'stock.location', string='Farm Receiving / Holding Location',
+        domain="[('usage', '=', 'internal'), ('company_id', 'in', [company_id, False])]",
+        tracking=True,
+        help="Holding location where newly procured/received birds arrive before pen allocation."
+    )
+    mortality_location_id = fields.Many2one(
+        'stock.location', string='Mortality Scrap Location',
+        domain="[('usage', '=', 'inventory'), ('company_id', 'in', [company_id, False])]",
+        help="Virtual scrap location for recording pen bird mortality."
+    )
+    culling_location_id = fields.Many2one(
+        'stock.location', string='Culling Scrap Location',
+        domain="[('usage', '=', 'inventory'), ('company_id', 'in', [company_id, False])]",
+        help="Virtual scrap location for approved culling / sex-error removals."
+    )
+    transit_location_id = fields.Many2one(
+        'stock.location', string='Harvest Transit Location',
+        domain="[('usage', '=', 'transit'), ('company_id', 'in', [company_id, False])]",
+        help="Transit location holding birds dispatched from farm pens until abattoir receipt is confirmed."
+    )
+    egg_room_location_id = fields.Many2one(
+        'stock.location', string='Egg Room Location',
+        domain="[('usage', '=', 'internal'), ('company_id', 'in', [company_id, False])]",
+        help="Storage location for breeder hatching and commercial eggs collected from pens."
+    )
+    hatchery_location_id = fields.Many2one(
+        'stock.location', string='Hatchery Location',
+        domain="[('usage', '=', 'internal'), ('company_id', 'in', [company_id, False])]",
+        help="Destination location when hatching eggs are dispatched from Egg Room to Hatchery."
+    )
+    mortality_approval_threshold_pct = fields.Float(
+        string='Daily Mortality Approval Threshold (%)',
+        default=2.0,
+        help="If daily mortality % exceeds this threshold, daily logs require Farm Manager approval before posting."
+    )
 
     default_abattoir_id = fields.Many2one(
         'taghini.abattoir', string='Default Abattoir',
@@ -115,13 +151,110 @@ class TaghiniFarm(models.Model):
             'context': {},
         }
 
+    def _get_or_create_receiving_location(self):
+        """Return the farm's receiving location, creating one under its warehouse if missing."""
+        self.ensure_one()
+        if self.receiving_location_id:
+            return self.receiving_location_id
+        if not self.warehouse_id:
+            raise UserError(_("Farm '%s' has no Warehouse configured.") % self.name)
+        parent_loc = self.warehouse_id.view_location_id or self.warehouse_id.lot_stock_id.location_id
+        loc = self.env['stock.location'].sudo().search([
+            ('name', '=', 'Farm Receiving'),
+            ('location_id', '=', parent_loc.id),
+            ('usage', '=', 'internal'),
+            ('company_id', 'in', [self.company_id.id, False]),
+        ], limit=1)
+        if not loc:
+            loc = self.env['stock.location'].sudo().create({
+                'name': 'Farm Receiving',
+                'location_id': parent_loc.id,
+                'usage': 'internal',
+                'company_id': self.company_id.id,
+            })
+        self.receiving_location_id = loc.id
+        return loc
+
+    def _get_or_create_scrap_location(self, kind='mortality'):
+        """Return a dedicated virtual scrap location for 'mortality' or 'culling'."""
+        self.ensure_one()
+        field_name = 'culling_location_id' if kind == 'culling' else 'mortality_location_id'
+        existing = self[field_name]
+        if existing:
+            return existing
+        loc_name = 'Farm Culling' if kind == 'culling' else 'Farm Mortality'
+        loc = self.env['stock.location'].sudo().search([
+            ('name', '=', loc_name),
+            ('usage', '=', 'inventory'),
+            ('company_id', 'in', [self.company_id.id, False]),
+        ], limit=1)
+        if not loc:
+            parent_loc = self.env.ref('stock.stock_location_locations_virtual', raise_if_not_found=False)
+            loc = self.env['stock.location'].sudo().create({
+                'name': loc_name,
+                'location_id': parent_loc.id if parent_loc else False,
+                'usage': 'inventory',
+                'company_id': self.company_id.id,
+            })
+        self[field_name] = loc.id
+        return loc
+
+    def _get_or_create_transit_location(self):
+        """Return a transit location for farm-to-abattoir dispatches."""
+        self.ensure_one()
+        if self.transit_location_id:
+            return self.transit_location_id
+        loc = self.env['stock.location'].sudo().search([
+            ('name', '=', 'Farm-to-Abattoir Transit'),
+            ('usage', '=', 'transit'),
+            ('company_id', 'in', [self.company_id.id, False]),
+        ], limit=1)
+        if not loc:
+            loc = self.env['stock.location'].sudo().create({
+                'name': 'Farm-to-Abattoir Transit',
+                'usage': 'transit',
+                'company_id': False,
+            })
+        self.transit_location_id = loc.id
+        return loc
+
+    def _get_or_create_egg_location(self, kind='egg_room'):
+        """Return 'egg_room_location_id' or 'hatchery_location_id', creating under warehouse if missing."""
+        self.ensure_one()
+        field_name = 'hatchery_location_id' if kind == 'hatchery' else 'egg_room_location_id'
+        if self[field_name]:
+            return self[field_name]
+        if not self.warehouse_id:
+            raise UserError(_("Farm '%s' has no Warehouse configured.") % self.name)
+        parent_loc = self.warehouse_id.view_location_id or self.warehouse_id.lot_stock_id.location_id
+        loc_name = 'Hatchery' if kind == 'hatchery' else 'Egg Room'
+        loc = self.env['stock.location'].sudo().search([
+            ('name', '=', loc_name),
+            ('location_id', '=', parent_loc.id),
+            ('usage', '=', 'internal'),
+            ('company_id', 'in', [self.company_id.id, False]),
+        ], limit=1)
+        if not loc:
+            loc = self.env['stock.location'].sudo().create({
+                'name': loc_name,
+                'location_id': parent_loc.id,
+                'usage': 'internal',
+                'company_id': self.company_id.id,
+            })
+        self[field_name] = loc.id
+        return loc
+
     # --- UNIQUE SEQUENCE ID & DISPLAY NAME ---
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
             if not vals.get('code') or vals.get('code') == 'New':
                 vals['code'] = self.env['ir.sequence'].next_by_code('taghini.farm') or 'New'
-        return super().create(vals_list)
+        farms = super().create(vals_list)
+        for farm in farms:
+            if farm.warehouse_id and not farm.receiving_location_id:
+                farm._get_or_create_receiving_location()
+        return farms
 
     def _compute_display_name(self):
         for record in self:

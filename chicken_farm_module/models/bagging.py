@@ -328,6 +328,11 @@ class AbattoirBagging(models.Model):
                 'date': fields.Datetime.now(),
                 'company_id': company_rec.id,
                 'origin': origin_label,
+                'farm_id': self.farm_id.id if self.farm_id else False,
+                'pen_id': self.pen_id.id if self.pen_id else False,
+                'chicken_batch_id': self.flock_id.batch_id.id if self.flock_id else False,
+                'breeder_batch_id': self.breeder_flock_id.batch_id.id if self.breeder_flock_id else False,
+                'farm_tx_type': 'cold_room_transfer',
                 'state': 'draft',
             })
             move._action_confirm()

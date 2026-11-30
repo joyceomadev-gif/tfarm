@@ -1,0 +1,107 @@
+<odoo>
+    <record id="view_taghini_bird_lifecycle_report_list" model="ir.ui.view">
+        <field name="name">taghini.bird.lifecycle.report.list</field>
+        <field name="model">taghini.bird.lifecycle.report</field>
+        <field name="arch" type="xml">
+            <list string="Bird &amp; Egg Lifecycle" create="0" edit="0" delete="0" export_xlsx="1">
+                <field name="date"/>
+                <field name="farm_tx_type" widget="badge"/>
+                <field name="origin"/>
+                <field name="farm_id"/>
+                <field name="pen_id"/>
+                <field name="chicken_batch_id" optional="show"/>
+                <field name="breeder_batch_id" optional="show"/>
+                <field name="source_picking_id" optional="show"/>
+                <field name="product_id"/>
+                <field name="location_id"/>
+                <field name="location_dest_id"/>
+                <field name="quantity" sum="Total Qty"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_taghini_bird_lifecycle_report_pivot" model="ir.ui.view">
+        <field name="name">taghini.bird.lifecycle.report.pivot</field>
+        <field name="model">taghini.bird.lifecycle.report</field>
+        <field name="arch" type="xml">
+            <pivot string="Bird Lifecycle Analysis">
+                <field name="chicken_batch_id" type="row"/>
+                <field name="farm_tx_type" type="col"/>
+                <field name="quantity" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_taghini_bird_lifecycle_report_search" model="ir.ui.view">
+        <field name="name">taghini.bird.lifecycle.report.search</field>
+        <field name="model">taghini.bird.lifecycle.report</field>
+        <field name="arch" type="xml">
+            <search string="Search Lifecycle">
+                <field name="chicken_batch_id"/>
+                <field name="breeder_batch_id"/>
+                <field name="farm_id"/>
+                <field name="pen_id"/>
+                <field name="source_picking_id"/>
+                <field name="product_id"/>
+                <filter name="group_batch" string="Broiler Batch" context="{'group_by': 'chicken_batch_id'}"/>
+                <filter name="group_breeder_batch" string="Breeder Batch" context="{'group_by': 'breeder_batch_id'}"/>
+                <filter name="group_pen" string="Pen" context="{'group_by': 'pen_id'}"/>
+                <filter name="group_stage" string="Lifecycle Stage" context="{'group_by': 'farm_tx_type'}"/>
+                <searchpanel>
+                    <field name="farm_id" icon="fa-home" enable_counters="1" select="multi"/>
+                    <field name="farm_tx_type" icon="fa-exchange" enable_counters="1" select="multi"/>
+                </searchpanel>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_taghini_bird_lifecycle_report" model="ir.actions.act_window">
+        <field name="name">Bird Lifecycle Report</field>
+        <field name="res_model">taghini.bird.lifecycle.report</field>
+        <field name="view_mode">pivot,list</field>
+    </record>
+
+    <menuitem id="menu_taghini_bird_lifecycle_report"
+              name="Bird Lifecycle Report"
+              parent="menu_taghini_reporting_root"
+              action="action_taghini_bird_lifecycle_report"
+              sequence="10"/>
+
+    <record id="action_report_live_broiler_stock" model="ir.actions.act_window">
+        <field name="name">Live Bird Stock (Broilers)</field>
+        <field name="res_model">taghini.flock</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('state', '=', 'active')]</field>
+    </record>
+    <menuitem id="menu_report_live_broiler_stock" name="Live Bird Stock (Broilers)" parent="menu_taghini_reporting_root" action="action_report_live_broiler_stock" sequence="20"/>
+
+    <record id="action_report_live_breeder_stock" model="ir.actions.act_window">
+        <field name="name">Live Bird Stock (Breeders)</field>
+        <field name="res_model">taghini.breeder.flock</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('state', '=', 'active')]</field>
+    </record>
+    <menuitem id="menu_report_live_breeder_stock" name="Live Bird Stock (Breeders)" parent="menu_taghini_reporting_root" action="action_report_live_breeder_stock" sequence="30"/>
+
+    <record id="action_report_abattoir_reconciliation" model="ir.actions.act_window">
+        <field name="name">Farm-to-Abattoir Reconciliation</field>
+        <field name="res_model">taghini.abattoir.batch</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <menuitem id="menu_report_abattoir_reconciliation" name="Farm-to-Abattoir Reconciliation" parent="menu_taghini_reporting_root" action="action_report_abattoir_reconciliation" sequence="40"/>
+
+    <record id="action_report_direct_farm_sales" model="ir.actions.act_window">
+        <field name="name">Direct Farm Live Sales</field>
+        <field name="res_model">sale.order</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('is_farm_live_sale', '=', True)]</field>
+    </record>
+    <menuitem id="menu_report_direct_farm_sales" name="Direct Farm Live Sales" parent="menu_taghini_reporting_root" action="action_report_direct_farm_sales" sequence="50"/>
+
+    <record id="action_report_egg_room_stock" model="ir.actions.act_window">
+        <field name="name">Egg Room &amp; Hatchery Stock</field>
+        <field name="res_model">taghini.breeder.egg.room</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <menuitem id="menu_report_egg_room_stock" name="Egg Room &amp; Hatchery Stock" parent="menu_taghini_reporting_root" action="action_report_egg_room_stock" sequence="60"/>
+</odoo>

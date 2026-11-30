@@ -5,8 +5,8 @@
         <field name="arch" type="xml">
             <form string="Abattoir Harvest">
                 <header>
-                    <button name="action_confirm_harvest" string="Confirm &amp; Close Batch" type="object" class="btn-primary" invisible="state != 'draft'"/>
-                    <field name="state" widget="statusbar"/>
+                    <button name="action_confirm_harvest" string="Confirm Dispatch" type="object" class="btn-primary" invisible="state != 'draft'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,dispatched,received"/>
                 </header>
                 <sheet>
                     <div class="oe_title">
@@ -22,9 +22,10 @@
                             <field name="abattoir_id" options="{'no_create': True}" readonly="state != 'draft'"/>
                             <field name="date"/>
                         </group>
-                        <group string="Abattoir Intake">
-                            <field name="birds_received"/>
-                            <field name="total_live_weight"/>
+                        <group string="Farm Dispatch">
+                            <field name="available_birds" readonly="1"/>
+                            <field name="birds_received" string="Birds Dispatched" readonly="state != 'draft'"/>
+                            <field name="total_live_weight" readonly="state != 'draft'"/>
                             <field name="avg_harvest_weight_g" decoration-bf="1"/>
                             <field name="unrecorded_birds" decoration-danger="unrecorded_birds &gt; 0"/>
                         </group>

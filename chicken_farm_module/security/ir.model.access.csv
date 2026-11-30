@@ -43,3 +43,6 @@ access_taghini_breeder_hatchery_user,taghini.breeder.hatchery.dispatch (user),mo
 access_taghini_breeder_hatchery_mgr,taghini.breeder.hatchery.dispatch (manager),model_taghini_breeder_hatchery_dispatch,group_taghini_farm_manager,1,1,1,1
 access_taghini_breeder_excel_export_user,taghini.breeder.excel.export.wizard,model_taghini_breeder_excel_export_wizard,group_taghini_farm_user,1,1,1,1
 access_taghini_breeder_excel_export_mgr,taghini.breeder.excel.export.wizard (mgr),model_taghini_breeder_excel_export_wizard,group_taghini_farm_manager,1,1,1,1
+access_taghini_batch_allocate_wizard_user,taghini.batch.allocate.wizard,model_taghini_batch_allocate_wizard,group_taghini_farm_user,1,1,1,1
+access_taghini_batch_allocate_wizard_line_user,taghini.batch.allocate.wizard.line,model_taghini_batch_allocate_wizard_line,group_taghini_farm_user,1,1,1,1
+access_taghini_bird_lifecycle_report_user,taghini.bird.lifecycle.report,model_taghini_bird_lifecycle_report,group_taghini_farm_user,1,0,0,0

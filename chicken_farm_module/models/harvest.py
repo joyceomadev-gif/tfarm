@@ -27,8 +27,9 @@ class FarmHarvest(models.Model):
     breeder_flock_id = fields.Many2one('taghini.breeder.flock', string='Source Breeder Pen Series', required=False, domain=[('state', '=', 'active')])
     pen_id = fields.Many2one('taghini.pen', string='Source Pen', compute='_compute_origin_info', store=True)
 
-    # --- INPUT METRICS (At the Gate) ---
-    birds_received = fields.Integer(string='Birds Received (Head)', help="Number of birds arrived alive at abattoir")
+    # --- INPUT METRICS (At Dispatch) ---
+    available_birds = fields.Integer(string='Available Live Birds', compute='_compute_available_birds')
+    birds_received = fields.Integer(string='Birds Dispatched (Head)', help="Number of live birds dispatched from pen to abattoir")
     total_live_weight = fields.Float(string='Total Live Weight (Kg)', help="Total weight of truck/crates")
     
     avg_harvest_weight_g = fields.Float(string='Avg Body Weight (g)', compute='_compute_avg_weight', store=True)
@@ -60,11 +61,15 @@ class FarmHarvest(models.Model):
 
     state = fields.Selection([
         ('draft', 'Draft'),
+        ('dispatched', 'Dispatched (In Transit)'),
+        ('received', 'Received at Abattoir'),
         ('processing', 'Processing'),
-        ('done', 'Completed')
+        ('done', 'Completed'),
+        ('cancelled', 'Cancelled'),
     ], string='Status', default='draft', tracking=True)
 
-    move_id = fields.Many2one('stock.move', string='Stock Move', readonly=True)
+    move_id = fields.Many2one('stock.move', string='Dispatch Stock Move', readonly=True)
+    transit_location_id = fields.Many2one('stock.location', string='Transit Location', readonly=True)
 
     # === TASK C2: Unrecorded birds display on Harvest form ===
     unrecorded_birds = fields.Integer(
@@ -76,6 +81,17 @@ class FarmHarvest(models.Model):
             "An alert is sent to the MD when this is non-zero after harvest."
         )
     )
+
+    @api.depends('flock_type', 'flock_id', 'flock_id.current_birds',
+                 'breeder_flock_id', 'breeder_flock_id.current_females', 'breeder_flock_id.current_males')
+    def _compute_available_birds(self):
+        for rec in self:
+            if rec.flock_type == 'breeder' and rec.breeder_flock_id:
+                rec.available_birds = max((rec.breeder_flock_id.current_females or 0) + (rec.breeder_flock_id.current_males or 0), 0)
+            elif rec.flock_id:
+                rec.available_birds = max(rec.flock_id.current_birds or 0, 0)
+            else:
+                rec.available_birds = 0
 
     @api.depends('flock_type', 'flock_id', 'breeder_flock_id')
     def _compute_origin_info(self):
@@ -192,19 +208,23 @@ class FarmHarvest(models.Model):
 
     def unlink(self):
         for record in self:
-            if record.state == 'done':
-                raise UserError(_("You cannot delete a Harvest record that has already been completed."))
+            if record.state in ('dispatched', 'received', 'done'):
+                raise UserError(_("You cannot delete a Harvest record that has already been dispatched or received."))
         return super().unlink()
 
     def action_confirm_harvest(self):
-        """ 
-        1. Creates Internal Transfer (Forced to Done).
-        2. UPDATES existing Daily Log OR Creates new one (for broilers).
-        3. Updates Flock Status.
+        """
+        Step 1 of 2-Step Farm-to-Abattoir Handshake (Farm Dispatch):
+        1. Validates available birds in Pen Location (no negative stock).
+        2. Moves dispatched birds from Pen Location -> Transit Location.
+        3. Updates Daily Log (broilers) and marks Harvest as 'dispatched'.
+        4. Closes Pen Series only if remaining live birds == 0.
         """
         self.ensure_one()
         if self.state != 'draft':
-            raise UserError(_("Only a Draft harvest can be confirmed."))
+            raise UserError(_("Only a Draft harvest can be dispatched."))
+        if self.birds_received <= 0:
+            raise UserError(_("Birds Dispatched must be greater than zero."))
 
         if self.flock_type == 'breeder':
             if not self.breeder_flock_id:
@@ -214,16 +234,11 @@ class FarmHarvest(models.Model):
             if not product:
                 raise UserError(_("The Breeder Batch does not have a Bird Variant Product."))
             source_loc = self.pen_id.location_id
-            abattoir = self.abattoir_id or self.breeder_flock_id.farm_id.default_abattoir_id
-            dest_loc = (
-                (abattoir.abattoir_location_id if abattoir else False)
-                or self.breeder_flock_id.batch_id.standard_id.abattoir_location_id
-            )
-            if not dest_loc:
-                raise UserError(_(
-                    "Destination Abattoir Location is missing. "
-                    "Select a Destination Abattoir on the Harvest or configure a Default Abattoir on the Farm."
-                ))
+            farm = self.breeder_flock_id.farm_id
+            lot = self.breeder_flock_id.batch_id.lot_id
+            batch_vals = {'breeder_batch_id': self.breeder_flock_id.batch_id.id}
+            source_picking = self.breeder_flock_id.batch_id.picking_id
+            abattoir = self.abattoir_id or farm.default_abattoir_id
         else:
             if not self.flock_id:
                 raise UserError(_("Please select a Source Batch."))
@@ -232,145 +247,100 @@ class FarmHarvest(models.Model):
             product = self.flock_id.product_id
             source_loc = self.pen_id.location_id
             farm = self.flock_id.pen_model_id.farm_id
+            lot = self.flock_id.batch_id.lot_id
+            batch_vals = {'chicken_batch_id': self.flock_id.batch_id.id}
+            source_picking = self.flock_id.batch_id.picking_id
             abattoir = self.abattoir_id or farm.default_abattoir_id
-            dest_loc = (
-                (abattoir.abattoir_location_id if abattoir else False)
-                or self.flock_id.standard_id.abattoir_location_id
-            )
-            if not dest_loc:
-                raise UserError(_(
-                    "Destination Abattoir Location is missing. "
-                    "Select a Destination Abattoir on the Harvest or configure a Default Abattoir on the Farm."
-                ))
 
+        if not abattoir or not abattoir.abattoir_location_id:
+            raise UserError(_(
+                "Destination Abattoir Location is missing. "
+                "Select a Destination Abattoir on the Harvest or configure a Default Abattoir on the Farm."
+            ))
+
+        if self.birds_received > self.available_birds:
+            raise UserError(_(
+                "Cannot dispatch %(qty)s birds: only %(avail)s live birds are available in this pen."
+            ) % {'qty': f"{self.birds_received:,}", 'avail': f"{self.available_birds:,}"})
+
+        Quant = self.env['stock.quant']
+        quant_domain = [('location_id', 'child_of', source_loc.id), ('product_id', '=', product.id)]
+        if lot:
+            quant_domain.append(('lot_id', '=', lot.id))
+        phys_avail = sum(Quant.search(quant_domain).mapped('quantity'))
+        if phys_avail < self.birds_received:
+            raise UserError(_(
+                "Insufficient physical stock in Pen Location '%(loc)s'!\n"
+                "Available in Inventory: %(avail)s | Dispatched: %(qty)s."
+            ) % {'loc': source_loc.display_name, 'avail': f"{int(phys_avail):,}", 'qty': f"{self.birds_received:,}"})
+
+        transit_loc = farm._get_or_create_transit_location()
         src_company = source_loc.company_id or self.company_id
-        dest_company = dest_loc.company_id or self.company_id
 
-        # We need a list to hold moves to process
-        moves_to_process = []
-
-        if src_company.id == dest_company.id:
-            # --- SAME COMPANY ---
-            move_vals = {
-                'description_picking': f"Harvest {self.name} - {product.display_name}",
-                'product_id': product.id,
-                'product_uom_qty': self.birds_received,
-                'product_uom': product.uom_id.id,
-                'location_id': source_loc.id,
-                'location_dest_id': dest_loc.id,
-                'date': self.date,
-                'company_id': src_company.id,
-                'origin': self.name,
-                'state': 'draft',
-            }
-            moves_to_process.append(self.env['stock.move'].sudo().create(move_vals))
-
-        else:
-            # --- DIFFERENT COMPANIES (INTER-COMPANY TRANSIT) ---
-            transit_loc = self.env.ref('stock.location_inter_company', raise_if_not_found=False)
-            if not transit_loc:
-                transit_loc = self.env['stock.location'].sudo().search([
-                    ('usage', '=', 'transit'),
-                    ('company_id', '=', False)
-                ], limit=1)
-            
-            if not transit_loc:
-                raise UserError(_("No Inter-Company Transit Location found. Please configure one."))
-
-            move_out_vals = {
-                'description_picking': f"Harvest {self.name} Out - {product.display_name}",
-                'product_id': product.id,
-                'product_uom_qty': self.birds_received,
-                'product_uom': product.uom_id.id,
-                'location_id': source_loc.id,
-                'location_dest_id': transit_loc.id,
-                'date': self.date,
-                'company_id': src_company.id,
-                'origin': f"{self.name} (Out)",
-                'state': 'draft',
-            }
-            moves_to_process.append(self.env['stock.move'].sudo().create(move_out_vals))
-
-            move_in_vals = {
-                'description_picking': f"Harvest {self.name} In - {product.display_name}",
-                'product_id': product.id,
-                'product_uom_qty': self.birds_received,
-                'product_uom': product.uom_id.id,
-                'location_id': transit_loc.id,
-                'location_dest_id': dest_loc.id,
-                'date': self.date,
-                'company_id': dest_company.id,
-                'origin': f"{self.name} (In)",
-                'state': 'draft',
-            }
-            moves_to_process.append(self.env['stock.move'].sudo().create(move_in_vals))
-
-        # --- PROCESS ALL MOVES (FORCE DONE LOGIC) ---
-        final_move = False
-        
-        for move in moves_to_process:
-            move._action_confirm()
-            move._action_assign()
-            
-            # 1. Set Done Quantity on existing lines
+        move = self.env['stock.move'].sudo().create({
+            'description_picking': f"Harvest Dispatch {self.name} - {product.display_name}",
+            'product_id': product.id,
+            'product_uom_qty': self.birds_received,
+            'product_uom': product.uom_id.id,
+            'location_id': source_loc.id,
+            'location_dest_id': transit_loc.id,
+            'date': self.date,
+            'company_id': src_company.id,
+            'origin': self.name,
+            'farm_id': farm.id,
+            'pen_id': self.pen_id.id,
+            'source_picking_id': source_picking.id if source_picking else False,
+            'farm_tx_type': 'harvest_dispatch',
+            'state': 'draft',
+            **batch_vals,
+        })
+        move._action_confirm()
+        move._action_assign()
+        if move.move_line_ids:
             for line in move.move_line_ids:
                 line.quantity = line.quantity_product_uom
+                if lot and not line.lot_id:
+                    line.lot_id = lot.id
+        else:
+            self.env['stock.move.line'].sudo().create({
+                'move_id': move.id,
+                'product_id': move.product_id.id,
+                'product_uom_id': move.product_uom.id,
+                'location_id': move.location_id.id,
+                'location_dest_id': move.location_dest_id.id,
+                'lot_id': lot.id if lot else False,
+                'quantity': self.birds_received,
+            })
+        move.picked = True
+        move._action_done()
 
-            # 2. Force creation if stock is missing (Negative Inventory)
-            if not move.move_line_ids:
-                self.env['stock.move.line'].sudo().create({
-                    'move_id': move.id,
-                    'product_id': move.product_id.id,
-                    'product_uom_id': move.product_uom.id,
-                    'location_id': move.location_id.id,
-                    'location_dest_id': move.location_dest_id.id,
-                    'quantity': self.birds_received,
-                })
-            
-            # 3. Mark as Picked and Finalize
-            move.picked = True
-            move._action_done()
-            final_move = move
-
-        self.move_id = final_move.id
+        self.move_id = move.id
+        self.transit_location_id = transit_loc.id
+        self.state = 'dispatched'
 
         if self.flock_type == 'breeder':
-            self.state = 'done'
             flock = self.breeder_flock_id
-            total_harvested = sum(self.search([
-                ('breeder_flock_id', '=', flock.id),
-                ('state', '=', 'done'),
-            ]).mapped('birds_received'))
-            remaining = (flock.current_females or 0) + (flock.current_males or 0) - total_harvested
+            flock._compute_counts()
+            remaining = (flock.current_females or 0) + (flock.current_males or 0)
             if remaining <= 0:
                 flock.write({'state': 'closed'})
-                if flock.batch_id and flock.batch_id.state in ('mating', 'laying'):
-                    open_flocks = flock.batch_id.flock_ids.filtered(lambda f: f.state not in ('closed', 'cancelled'))
-                    if not open_flocks:
-                        flock.batch_id.write({'state': 'harvested'})
                 self._check_and_alert_md_harvest()
-                msg = _(
-                    "%(qty)d spent breeders transferred to Abattoir. Flock %(flock)s closed."
-                ) % {'qty': self.birds_received, 'flock': flock.name}
+                msg = _("%(qty)d spent breeders dispatched to Transit. Flock %(flock)s closed.") % {'qty': self.birds_received, 'flock': flock.name}
             else:
-                msg = _(
-                    "%(qty)d spent breeders transferred to Abattoir. %(rem)d bird(s) remaining in %(flock)s."
-                ) % {'qty': self.birds_received, 'rem': remaining, 'flock': flock.name}
+                msg = _("%(qty)d spent breeders dispatched to Transit. %(rem)d bird(s) remaining in %(flock)s.") % {'qty': self.birds_received, 'rem': remaining, 'flock': flock.name}
             return {
                 'type': 'ir.actions.client',
                 'tag': 'display_notification',
                 'params': {
-                    'title': _('Breeder Depopulation Confirmed'),
+                    'title': _('Breeder Harvest Dispatched'),
                     'message': msg,
                     'type': 'success',
                     'sticky': False,
                 }
             }
 
-        # === TASK C3: Compute unrecorded birds and alert MD ===
         self._check_and_alert_md_harvest()
 
-        # 2. UPDATE OR CREATE DAILY LOG (Keep existing logic for broilers)
         existing_log = self.env['taghini.daily.log'].search([
             ('flock_id', '=', self.flock_id.id),
             ('date', '=', self.date)
@@ -381,7 +351,7 @@ class FarmHarvest(models.Model):
                 'harvested_qty': existing_log.harvested_qty + self.birds_received,
                 'harvested_weight': existing_log.harvested_weight + self.total_live_weight,
                 'state': 'done',
-                'remarks': f"{existing_log.remarks or ''}\nHarvest: {self.name} ({self.birds_received} birds)"
+                'remarks': f"{existing_log.remarks or ''}\nHarvest Dispatch: {self.name} ({self.birds_received} birds)"
             })
         else:
             self.env['taghini.daily.log'].create({
@@ -390,12 +360,10 @@ class FarmHarvest(models.Model):
                 'harvested_qty': self.birds_received,
                 'harvested_weight': self.total_live_weight,
                 'state': 'done',
-                'remarks': f"Harvest Reference: {self.name}"
+                'remarks': f"Harvest Dispatch Reference: {self.name}"
             })
 
-        # 3. UPDATE FLOCK STATUS
-        self.state = 'done'
-        self.flock_id._compute_current_birds() 
+        self.flock_id._compute_current_birds()
         if self.flock_id.current_birds <= 0:
             self.flock_id.write({'state': 'closed'})
 
@@ -403,8 +371,8 @@ class FarmHarvest(models.Model):
             'type': 'ir.actions.client',
             'tag': 'display_notification',
             'params': {
-                'title': _('Harvest Confirmed'),
-                'message': _("%d birds transferred to Abattoir.") % self.birds_received,
+                'title': _('Harvest Dispatched'),
+                'message': _("%d birds dispatched to Transit awaiting Abattoir verification.") % self.birds_received,
                 'type': 'success',
                 'sticky': False,
             }
@@ -444,7 +412,7 @@ class FarmHarvest(models.Model):
             md_user = farm.md_user_id if farm else self.env['res.users']
             if not md_user:
                 manager_group = self.env.ref('chicken_farm_module.group_taghini_farm_manager', raise_if_not_found=False)
-                md_user = manager_group.users[:1] if manager_group else self.env['res.users']
+                md_user = manager_group.user_ids[:1] if manager_group else self.env['res.users']
 
             if md_user:
                 body = _(

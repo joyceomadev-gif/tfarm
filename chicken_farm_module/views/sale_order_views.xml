@@ -1,0 +1,32 @@
+<odoo>
+    <record id="view_order_form_taghini_farm" model="ir.ui.view">
+        <field name="name">sale.order.form.taghini.farm</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_farm_source" type="object"
+                        class="oe_stat_button" icon="fa-home"
+                        invisible="not is_farm_live_sale or (not flock_id and not breeder_flock_id)">
+                    <span class="o_stat_text">Pen Series</span>
+                </button>
+            </xpath>
+            <xpath expr="//sheet/group" position="after">
+                <group string="Farm Direct Live-Bird Source" invisible="not is_farm_live_sale">
+                    <group>
+                        <field name="is_farm_live_sale" invisible="1"/>
+                        <field name="farm_id" readonly="1"/>
+                        <field name="pen_id" readonly="1"/>
+                        <field name="lot_id" readonly="1" invisible="not lot_id"/>
+                    </group>
+                    <group>
+                        <field name="flock_id" readonly="1" invisible="not flock_id"/>
+                        <field name="breeder_flock_id" readonly="1" invisible="not breeder_flock_id"/>
+                        <field name="chicken_batch_id" readonly="1" invisible="not chicken_batch_id"/>
+                        <field name="breeder_batch_id" readonly="1" invisible="not breeder_batch_id"/>
+                    </group>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

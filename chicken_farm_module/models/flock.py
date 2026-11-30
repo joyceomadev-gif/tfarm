@@ -72,6 +72,11 @@ class FarmFlock(models.Model):
 
     harvest_ids = fields.One2many('taghini.harvest', 'flock_id', string='Harvest Records')
     harvest_count = fields.Integer(compute='_compute_harvest_count', string='Harvest Count')
+    sale_order_ids = fields.One2many('sale.order', 'flock_id', string='Direct Live Sales')
+    sale_order_count = fields.Integer(compute='_compute_sale_order_count', string='Direct Sales Count')
+    direct_sales_qty = fields.Integer(string='Direct Sales Qty', compute='_compute_direct_sales_qty', store=True)
+    stock_quant_qty = fields.Float(string='Physical Pen Stock (Inventory)', compute='_compute_stock_quant_qty')
+    placement_move_id = fields.Many2one('stock.move', string='Placement Stock Move', readonly=True, copy=False)
     is_mature = fields.Boolean(
         string='Mature for Harvest',
         compute='_compute_is_mature',
@@ -121,32 +126,55 @@ class FarmFlock(models.Model):
             logs_with_weight = record.log_ids.filtered(lambda l: l.actual_avg_weight > 0).sorted('date', reverse=True)
             record.latest_avg_weight = logs_with_weight[0].actual_avg_weight if logs_with_weight else 0.0
 
-    @api.depends('initial_birds', 'log_ids.mortality', 'log_ids.harvested_qty')
+    @api.depends('sale_order_ids')
+    def _compute_sale_order_count(self):
+        for record in self:
+            record.sale_order_count = len(record.sale_order_ids)
+
+    @api.depends('sale_order_ids.state', 'sale_order_ids.order_line.qty_delivered')
+    def _compute_direct_sales_qty(self):
+        for record in self:
+            orders = record.sale_order_ids.filtered(lambda o: o.state in ('sale', 'done'))
+            lines = orders.mapped('order_line').filtered(
+                lambda l: l.product_id and (l.product_id.product_tmpl_id.bird_variant or l.product_id.bird_variant)
+            )
+            record.direct_sales_qty = int(sum(lines.mapped('qty_delivered')))
+
+    def _compute_stock_quant_qty(self):
+        Quant = self.env['stock.quant']
+        for record in self:
+            if not record.pen_id or not record.product_id:
+                record.stock_quant_qty = 0.0
+                continue
+            domain = [('location_id', 'child_of', record.pen_id.id), ('product_id', '=', record.product_id.id)]
+            if record.batch_id.lot_id:
+                domain.append(('lot_id', '=', record.batch_id.lot_id.id))
+            record.stock_quant_qty = sum(Quant.search(domain).mapped('quantity'))
+
+    @api.depends('initial_birds', 'log_ids.mortality', 'log_ids.culling_qty', 'log_ids.harvested_qty', 'direct_sales_qty')
     def _compute_current_birds(self):
         for record in self:
-            # Sum all mortality and harvest from daily logs
             total_dead = sum(record.log_ids.mapped('mortality'))
+            total_culled = sum(record.log_ids.mapped('culling_qty'))
             total_harvested = sum(record.log_ids.mapped('harvested_qty'))
-            
-            # Calculate remaining
-            record.current_birds = record.initial_birds - total_dead - total_harvested
+            record.current_birds = record.initial_birds - total_dead - total_culled - total_harvested - (record.direct_sales_qty or 0)
 
-    @api.depends('initial_birds', 'state', 'log_ids.mortality', 'log_ids.harvested_qty')
+    @api.depends('initial_birds', 'state', 'log_ids.mortality', 'log_ids.culling_qty', 'log_ids.harvested_qty', 'direct_sales_qty')
     def _compute_unrecorded_birds(self):
         """
         Unrecorded Birds:
-        When a flock is closed, any remaining birds not accounted for by mortality or harvest are missing.
-        Additionally, if mortality + harvest exceeds placed, it indicates over-removed birds (data discrepancy).
+        When a flock is closed, any remaining birds not accounted for by mortality, culling, direct sales or harvest are missing.
+        Additionally, if removed exceeds placed, it indicates over-removed birds (data discrepancy).
         """
         for record in self:
             total_dead = sum(record.log_ids.mapped('mortality'))
+            total_culled = sum(record.log_ids.mapped('culling_qty'))
             total_harvested = sum(record.log_ids.mapped('harvested_qty'))
-            diff = (record.initial_birds or 0) - (total_dead + total_harvested)
+            total_sold = record.direct_sales_qty or 0
+            diff = (record.initial_birds or 0) - (total_dead + total_culled + total_harvested + total_sold)
             if record.state == 'closed':
-                # Pen should be empty upon closure: any difference is unrecorded / discrepant
                 record.unrecorded_birds = abs(diff)
             else:
-                # While active, only negative difference (more removed than placed) is an error
                 record.unrecorded_birds = abs(diff) if diff < 0 else 0
             
     def action_escalate_issue(self):
@@ -273,6 +301,53 @@ class FarmFlock(models.Model):
             }
         }
 
+    def action_view_direct_sales(self):
+        self.ensure_one()
+        return {
+            'name': _('Direct Live Sales - %s') % self.name,
+            'type': 'ir.actions.act_window',
+            'res_model': 'sale.order',
+            'view_mode': 'list,form',
+            'domain': [('flock_id', '=', self.id)],
+            'context': {
+                'default_is_farm_live_sale': True,
+                'default_farm_id': self.farm_id.id if self.farm_id else False,
+                'default_pen_id': self.pen_model_id.id if self.pen_model_id else False,
+                'default_flock_id': self.id,
+                'default_chicken_batch_id': self.batch_id.id if self.batch_id else False,
+                'default_lot_id': self.batch_id.lot_id.id if self.batch_id.lot_id else False,
+                'default_warehouse_id': self.warehouse_id.id if self.warehouse_id else False,
+            },
+        }
+
+    def action_create_direct_sale(self):
+        """Open a pre-filled Sale Order directly from the Pen Series for live-bird sales."""
+        self.ensure_one()
+        if self.state != 'active':
+            raise UserError(_("You can only create a direct sale from an active flock."))
+        if self.current_birds <= 0:
+            raise UserError(_("There are no live birds remaining in this pen to sell."))
+        return {
+            'name': _('Direct Live Sale - %s') % self.name,
+            'type': 'ir.actions.act_window',
+            'res_model': 'sale.order',
+            'view_mode': 'form',
+            'target': 'current',
+            'context': {
+                'default_is_farm_live_sale': True,
+                'default_farm_id': self.farm_id.id if self.farm_id else False,
+                'default_pen_id': self.pen_model_id.id if self.pen_model_id else False,
+                'default_flock_id': self.id,
+                'default_chicken_batch_id': self.batch_id.id if self.batch_id else False,
+                'default_lot_id': self.batch_id.lot_id.id if self.batch_id.lot_id else False,
+                'default_warehouse_id': self.warehouse_id.id if self.warehouse_id else False,
+                'default_order_line': [(0, 0, {
+                    'product_id': self.product_id.id,
+                    'product_uom_qty': 1,
+                })] if self.product_id else [],
+            },
+        }
+
     def action_create_harvest(self):
         """Open a pre-filled Harvest form once the broiler flock is mature."""
         self.ensure_one()
@@ -301,12 +376,96 @@ class FarmFlock(models.Model):
 
         
     # 2. ACTION BUTTONS
-    def action_start_batch(self):
-        """ Move from Draft to Active. Lock critical fields. """
+    def action_activate(self):
+        """Activate Flock: validate capacity & receiving stock, then move birds into Pen."""
+        Quant = self.env['stock.quant']
         for record in self:
-            if not record.pen_model_id:
-                raise UserError(_("You must assign a Pen before starting the batch."))
+            if record.state != 'draft':
+                continue
+            if not record.pen_model_id or not record.pen_model_id.location_id:
+                raise UserError(_("You must assign a Pen with a Stock Location before activating the flock."))
+            if record.quantity_placed <= 0:
+                raise UserError(_("Quantity Placed must be greater than zero."))
+
+            record._check_pen_capacity()
+
+            batch = record.batch_id
+            if record.quantity_placed > batch.remaining_quantity:
+                raise UserError(_(
+                    "Cannot activate '%(flock)s': placing %(qty)s birds exceeds unallocated batch balance (%(rem)s)."
+                ) % {
+                    'flock': record.name,
+                    'qty': f"{record.quantity_placed:,}",
+                    'rem': f"{batch.remaining_quantity:,}",
+                })
+
+            farm = record.pen_model_id.farm_id
+            receiving_loc = batch.receiving_location_id or farm._get_or_create_receiving_location()
+            pen_loc = record.pen_model_id.location_id
+
+            if not record.placement_move_id:
+                quant_domain = [
+                    ('location_id', 'child_of', receiving_loc.id),
+                    ('product_id', '=', record.product_id.id),
+                ]
+                if batch.lot_id:
+                    quant_domain.append(('lot_id', '=', batch.lot_id.id))
+                available = sum(Quant.search(quant_domain).mapped('quantity'))
+                if available < record.quantity_placed:
+                    raise UserError(_(
+                        "Insufficient birds in Farm Receiving Location '%(loc)s'!\n"
+                        "Available: %(avail)s | Required: %(req)s (Product: %(prod)s)."
+                    ) % {
+                        'loc': receiving_loc.display_name,
+                        'avail': f"{int(available):,}",
+                        'req': f"{record.quantity_placed:,}",
+                        'prod': record.product_id.display_name,
+                    })
+
+                move = self.env['stock.move'].sudo().create({
+                    'product_id': record.product_id.id,
+                    'product_uom_qty': record.quantity_placed,
+                    'product_uom': record.product_id.uom_id.id,
+                    'location_id': receiving_loc.id,
+                    'location_dest_id': pen_loc.id,
+                    'date': record.start_date or fields.Date.context_today(record),
+                    'company_id': record.company_id.id,
+                    'origin': f"{batch.name} -> {record.flock_code}",
+                    'farm_id': farm.id,
+                    'pen_id': record.pen_model_id.id,
+                    'chicken_batch_id': batch.id,
+                    'source_picking_id': batch.picking_id.id if batch.picking_id else False,
+                    'farm_tx_type': 'pen_allocation',
+                    'state': 'draft',
+                })
+                move._action_confirm()
+                move._action_assign()
+                if move.move_line_ids:
+                    for ml in move.move_line_ids:
+                        ml.quantity = ml.quantity_product_uom
+                        if batch.lot_id and not ml.lot_id:
+                            ml.lot_id = batch.lot_id.id
+                else:
+                    self.env['stock.move.line'].sudo().create({
+                        'move_id': move.id,
+                        'product_id': record.product_id.id,
+                        'product_uom_id': record.product_id.uom_id.id,
+                        'location_id': receiving_loc.id,
+                        'location_dest_id': pen_loc.id,
+                        'lot_id': batch.lot_id.id if batch.lot_id else False,
+                        'quantity': record.quantity_placed,
+                    })
+                move.picked = True
+                move._action_done()
+                record.placement_move_id = move.id
+
             record.state = 'active'
+            if batch.state in ('draft', 'received', 'allocated'):
+                batch.state = 'allocated' if batch.remaining_quantity == 0 else 'in_progress'
+
+    def action_start_batch(self):
+        """Backward-compatible alias for action_activate."""
+        return self.action_activate()
 
     def action_close_batch(self):
         """ Mark as finished. Usually called automatically by Harvest, but manual is allowed. """

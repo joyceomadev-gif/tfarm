@@ -37,6 +37,12 @@
                                    options="{'no_create': True}"
                                    help="The warehouse that IS this farm. All feed and meds stock moves draw from here."/>
                             <field name="stock_location_id" readonly="1"/>
+                            <field name="receiving_location_id" options="{'no_create': True}"/>
+                            <field name="egg_room_location_id" options="{'no_create': True}" invisible="farm_type == 'broiler'"/>
+                            <field name="hatchery_location_id" options="{'no_create': True}" invisible="farm_type == 'broiler'"/>
+                            <field name="mortality_approval_threshold_pct"/>
+                            <field name="mortality_location_id" options="{'no_create': True}" groups="base.group_no_one"/>
+                            <field name="culling_location_id" options="{'no_create': True}" groups="base.group_no_one"/>
                             <field name="default_abattoir_id" options="{'no_create': True}"/>
                         </group>
                         <group string="Staff &amp; Key Contacts">
