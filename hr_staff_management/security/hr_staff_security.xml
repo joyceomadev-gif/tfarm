@@ -122,5 +122,171 @@
             <field name="perm_unlink" eval="True"/>
         </record>
 
+        <!-- Offboarding Child Models: HR User scoped to assigned department, HR Manager full -->
+        <record id="rule_offboarding_handover_hr_user" model="ir.rule">
+            <field name="name">Offboarding Handover: HR User Department Scope</field>
+            <field name="model_id" search="[('model','=','hr.offboarding.handover')]"/>
+            <field name="domain_force">[('offboarding_id.department_id.member_ids.user_id', 'in', [user.id])]</field>
+            <field name="groups" eval="[(4, ref('hr.group_hr_user'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+
+        <record id="rule_offboarding_handover_hr_manager" model="ir.rule">
+            <field name="name">Offboarding Handover: HR Manager Full</field>
+            <field name="model_id" search="[('model','=','hr.offboarding.handover')]"/>
+            <field name="domain_force">[('offboarding_id', '!=', False)]</field>
+            <field name="groups" eval="[(4, ref('hr.group_hr_manager'))]"/>
+        </record>
+
+        <record id="rule_offboarding_asset_hr_user" model="ir.rule">
+            <field name="name">Offboarding Asset: HR User Department Scope</field>
+            <field name="model_id" search="[('model','=','hr.offboarding.asset')]"/>
+            <field name="domain_force">[('offboarding_id.department_id.member_ids.user_id', 'in', [user.id])]</field>
+            <field name="groups" eval="[(4, ref('hr.group_hr_user'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+
+        <record id="rule_offboarding_asset_hr_manager" model="ir.rule">
+            <field name="name">Offboarding Asset: HR Manager Full</field>
+            <field name="model_id" search="[('model','=','hr.offboarding.asset')]"/>
+            <field name="domain_force">[('offboarding_id', '!=', False)]</field>
+            <field name="groups" eval="[(4, ref('hr.group_hr_manager'))]"/>
+        </record>
+
+        <record id="rule_offboarding_it_access_hr_user" model="ir.rule">
+            <field name="name">Offboarding IT Access: HR User Department Scope</field>
+            <field name="model_id" search="[('model','=','hr.offboarding.it.access')]"/>
+            <field name="domain_force">[('offboarding_id.department_id.member_ids.user_id', 'in', [user.id])]</field>
+            <field name="groups" eval="[(4, ref('hr.group_hr_user'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+
+        <record id="rule_offboarding_it_access_hr_manager" model="ir.rule">
+            <field name="name">Offboarding IT Access: HR Manager Full</field>
+            <field name="model_id" search="[('model','=','hr.offboarding.it.access')]"/>
+            <field name="domain_force">[('offboarding_id', '!=', False)]</field>
+            <field name="groups" eval="[(4, ref('hr.group_hr_manager'))]"/>
+        </record>
+
+        <record id="rule_offboarding_exit_interview_hr_user" model="ir.rule">
+            <field name="name">Offboarding Exit Interview: HR User Department Scope</field>
+            <field name="model_id" search="[('model','=','hr.offboarding.exit.interview')]"/>
+            <field name="domain_force">[('offboarding_id.department_id.member_ids.user_id', 'in', [user.id])]</field>
+            <field name="groups" eval="[(4, ref('hr.group_hr_user'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+
+        <record id="rule_offboarding_exit_interview_hr_manager" model="ir.rule">
+            <field name="name">Offboarding Exit Interview: HR Manager Full</field>
+            <field name="model_id" search="[('model','=','hr.offboarding.exit.interview')]"/>
+            <field name="domain_force">[('offboarding_id', '!=', False)]</field>
+            <field name="groups" eval="[(4, ref('hr.group_hr_manager'))]"/>
+        </record>
+
+        <record id="rule_offboarding_exception_hr_user" model="ir.rule">
+            <field name="name">Offboarding Exception: HR User Department Scope</field>
+            <field name="model_id" search="[('model','=','hr.offboarding.exception')]"/>
+            <field name="domain_force">[('offboarding_id.department_id.member_ids.user_id', 'in', [user.id])]</field>
+            <field name="groups" eval="[(4, ref('hr.group_hr_user'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+
+        <record id="rule_offboarding_exception_hr_manager" model="ir.rule">
+            <field name="name">Offboarding Exception: HR Manager Full</field>
+            <field name="model_id" search="[('model','=','hr.offboarding.exception')]"/>
+            <field name="domain_force">[('offboarding_id', '!=', False)]</field>
+            <field name="groups" eval="[(4, ref('hr.group_hr_manager'))]"/>
+        </record>
+
+        <record id="rule_offboarding_exit_document_hr_user" model="ir.rule">
+            <field name="name">Offboarding Exit Document: HR User Department Scope</field>
+            <field name="model_id" search="[('model','=','hr.offboarding.exit.document')]"/>
+            <field name="domain_force">[('offboarding_id.department_id.member_ids.user_id', 'in', [user.id])]</field>
+            <field name="groups" eval="[(4, ref('hr.group_hr_user'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+
+        <record id="rule_offboarding_exit_document_hr_manager" model="ir.rule">
+            <field name="name">Offboarding Exit Document: HR Manager Full</field>
+            <field name="model_id" search="[('model','=','hr.offboarding.exit.document')]"/>
+            <field name="domain_force">[('offboarding_id', '!=', False)]</field>
+            <field name="groups" eval="[(4, ref('hr.group_hr_manager'))]"/>
+        </record>
+
+        <!-- Employee Personal Child Tables: HR User scoped to assigned department, HR Manager full -->
+        <record id="rule_employee_education_hr_user" model="ir.rule">
+            <field name="name">Employee Education: HR User Department Scope</field>
+            <field name="model_id" search="[('model','=','hr.employee.education')]"/>
+            <field name="domain_force">[('employee_id.department_id.member_ids.user_id', 'in', [user.id])]</field>
+            <field name="groups" eval="[(4, ref('hr.group_hr_user'))]"/>
+        </record>
+
+        <record id="rule_employee_education_hr_manager" model="ir.rule">
+            <field name="name">Employee Education: HR Manager Full</field>
+            <field name="model_id" search="[('model','=','hr.employee.education')]"/>
+            <field name="domain_force">[('employee_id', '!=', False)]</field>
+            <field name="groups" eval="[(4, ref('hr.group_hr_manager'))]"/>
+        </record>
+
+        <record id="rule_employee_prof_qual_hr_user" model="ir.rule">
+            <field name="name">Employee Professional Qual: HR User Department Scope</field>
+            <field name="model_id" search="[('model','=','hr.employee.professional.qual')]"/>
+            <field name="domain_force">[('employee_id.department_id.member_ids.user_id', 'in', [user.id])]</field>
+            <field name="groups" eval="[(4, ref('hr.group_hr_user'))]"/>
+        </record>
+
+        <record id="rule_employee_prof_qual_hr_manager" model="ir.rule">
+            <field name="name">Employee Professional Qual: HR Manager Full</field>
+            <field name="model_id" search="[('model','=','hr.employee.professional.qual')]"/>
+            <field name="domain_force">[('employee_id', '!=', False)]</field>
+            <field name="groups" eval="[(4, ref('hr.group_hr_manager'))]"/>
+        </record>
+
+        <record id="rule_employee_work_exp_hr_user" model="ir.rule">
+            <field name="name">Employee Work Experience: HR User Department Scope</field>
+            <field name="model_id" search="[('model','=','hr.employee.work.experience')]"/>
+            <field name="domain_force">[('employee_id.department_id.member_ids.user_id', 'in', [user.id])]</field>
+            <field name="groups" eval="[(4, ref('hr.group_hr_user'))]"/>
+        </record>
+
+        <record id="rule_employee_work_exp_hr_manager" model="ir.rule">
+            <field name="name">Employee Work Experience: HR Manager Full</field>
+            <field name="model_id" search="[('model','=','hr.employee.work.experience')]"/>
+            <field name="domain_force">[('employee_id', '!=', False)]</field>
+            <field name="groups" eval="[(4, ref('hr.group_hr_manager'))]"/>
+        </record>
+
+        <record id="rule_employee_emergency_hr_user" model="ir.rule">
+            <field name="name">Employee Emergency Contacts: HR User Department Scope</field>
+            <field name="model_id" search="[('model','=','hr.employee.emergency')]"/>
+            <field name="domain_force">[('employee_id.department_id.member_ids.user_id', 'in', [user.id])]</field>
+            <field name="groups" eval="[(4, ref('hr.group_hr_user'))]"/>
+        </record>
+
+        <record id="rule_employee_emergency_hr_manager" model="ir.rule">
+            <field name="name">Employee Emergency Contacts: HR Manager Full</field>
+            <field name="model_id" search="[('model','=','hr.employee.emergency')]"/>
+            <field name="domain_force">[('employee_id', '!=', False)]</field>
+            <field name="groups" eval="[(4, ref('hr.group_hr_manager'))]"/>
+        </record>
+
     </data>
 </odoo>

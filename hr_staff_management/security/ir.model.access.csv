@@ -18,7 +18,6 @@ access_hr_employee_dependant_manager,hr.employee.dependant (manager only),model_
 access_hr_employee_reference_manager,hr.employee.reference (manager only),model_hr_employee_reference,hr.group_hr_manager,1,1,1,1
 access_hr_employee_medical_manager,hr.employee.medical (manager only),model_hr_employee_medical,hr.group_hr_manager,1,1,1,1
 access_hr_employee_guarantor_manager,hr.employee.guarantor (manager only),model_hr_employee_guarantor,hr.group_hr_manager,1,1,1,1
-access_hr_onboarding_document_user,hr.onboarding.document (user readonly),model_hr_onboarding_document,hr.group_hr_user,1,0,0,0
 access_hr_onboarding_document_manager,hr.onboarding.document (manager),model_hr_onboarding_document,hr.group_hr_manager,1,1,1,1
 access_hr_offboarding_record_user,hr.offboarding.record (user),model_hr_offboarding_record,hr.group_hr_user,1,0,0,0
 access_hr_offboarding_record_manager,hr.offboarding.record (manager),model_hr_offboarding_record,hr.group_hr_manager,1,1,1,1

@@ -111,6 +111,14 @@ class HrEmployeeExtended(models.Model):
         'res.users', string='Consent Recorded By', tracking=True)
     consent_notice_version = fields.Char(
         string='Consent Notice Version', default='NDPR-2026-v1', tracking=True)
+    consent_purpose = fields.Char(
+        string='Processing Purpose',
+        default='Employment administration, payroll, statutory remittances, and workplace safety.',
+        tracking=True)
+    data_retention_period = fields.Char(
+        string='Data Retention Period',
+        default='Duration of employment plus 6 years after exit per statutory requirements.',
+        tracking=True)
 
     declaration_text = fields.Text(
         string='Employee Declaration Statement',
@@ -277,7 +285,7 @@ class HrEmployeeExtended(models.Model):
             'birth_certificate', 'means_of_id', 'previous_employment',
             'guarantor_form', 'medical_report', 'other'
         ]
-        existing = self.onboarding_document_ids.mapped('document_type')
+        existing = self.sudo().onboarding_document_ids.mapped('document_type')
         vals_list = []
         for seq, doc in enumerate(default_docs, start=1):
             if doc not in existing:

@@ -44,3 +44,28 @@ class TestExitReportRendering(HrStaffCase):
             'hr_staff_management.action_report_final_settlement', record)
         self.assertTrue(content.startswith(b'%PDF'), 'not a PDF payload')
         self.assertGreater(len(content), 1000)
+
+    def test_completion_archives_exit_document_pdfs(self):
+        record = self._completed()
+        archived_types = ('service_certificate', 'asset_return_form', 'final_settlement')
+        for doc_type in archived_types:
+            doc = record.exit_document_ids.filtered(lambda d: d.document_type == doc_type)
+            self.assertTrue(doc, f'{doc_type} missing from exit documents')
+            self.assertTrue(doc.generated_or_attached)
+            self.assertEqual(doc.status, 'generated')
+            self.assertTrue(doc.attachment_ids)
+
+    def test_hr_module_descriptions_render_without_rst_errors(self):
+        modules = self.env['ir.module.module'].search([
+            ('name', 'in', [
+                'hr_staff_management',
+                'hr_training_management',
+                'hr_background_screening',
+                'hr_performance_management',
+            ]),
+        ])
+        self.assertEqual(len(modules), 4)
+        for mod in modules:
+            html = mod.description_html
+            self.assertTrue(html, f'{mod.name} missing rendered description_html')
+            self.assertNotIn('system-message', html, f'{mod.name} emitted docutils RST error')

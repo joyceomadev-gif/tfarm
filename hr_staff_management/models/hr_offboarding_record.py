@@ -1,3 +1,5 @@
+import base64
+
 from dateutil.relativedelta import relativedelta
 from odoo import models, fields, api
 from odoo.exceptions import ValidationError
@@ -60,6 +62,12 @@ class HrOffboardingRecord(models.Model):
     employee_id = fields.Many2one(
         'hr.employee', string='Employee', required=True,
         ondelete='restrict', tracking=True)
+    employee_id_number = fields.Char(
+        related='employee_id.employee_id_number', store=True,
+        string='Staff / Employee ID', readonly=True)
+    employee_record_status = fields.Selection(
+        related='employee_id.employee_record_status',
+        string='Employee Record Status', readonly=True)
     company_id = fields.Many2one(
         related='employee_id.company_id', store=True,
         string='Company', readonly=True)
@@ -69,6 +77,15 @@ class HrOffboardingRecord(models.Model):
     job_id = fields.Many2one(
         related='employee_id.job_id', store=True,
         string='Designation', readonly=True)
+    grade_id = fields.Many2one(
+        related='employee_id.grade_id', store=True,
+        string='Grade', readonly=True)
+    work_location_duty_station = fields.Char(
+        related='employee_id.work_location_duty_station', store=True,
+        string='Duty Station', readonly=True)
+    work_location_id = fields.Many2one(
+        related='employee_id.work_location_id', store=True,
+        string='Work Location', readonly=True)
     reporting_manager_id = fields.Many2one(
         related='employee_id.parent_id', store=True,
         string='Reporting Manager', readonly=True)
@@ -110,6 +127,7 @@ class HrOffboardingRecord(models.Model):
     employee_acknowledged = fields.Boolean(
         string='Employee Written Acknowledgement Received', tracking=True)
     employee_ack_date = fields.Date(string='Employee Acknowledgement Date')
+    employee_ack_signature = fields.Binary(string='Employee Acknowledgement Signature')
     hr_officer_confirmation_id = fields.Many2one(
         'res.users', string='HR Officer Confirmation')
 
@@ -680,9 +698,10 @@ class HrOffboardingRecord(models.Model):
             # DECISION 7: Set status Exited and archive employee
             rec.employee_id.employee_record_status = 'exited'
             rec.employee_id.active = False
+            rec._archive_generated_exit_documents()
             rec.message_post(
                 body='Offboarding completed. Employee record archived and status set to Exited. '
-                     'All exit documents should be retained per company policy.')
+                     'All exit documents generated and archived per company policy.')
 
     def action_cancel(self):
         for rec in self:
@@ -702,3 +721,43 @@ class HrOffboardingRecord(models.Model):
     def action_print_final_settlement(self):
         self.ensure_one()
         return self.env.ref('hr_staff_management.action_report_final_settlement').report_action(self)
+
+    def _archive_generated_exit_documents(self):
+        """Render the three exit PDFs and archive them onto exit_document_ids."""
+        report_map = [
+            ('service_certificate', 'hr_staff_management.action_report_certificate_of_service', 'Certificate_of_Service'),
+            ('asset_return_form', 'hr_staff_management.action_report_asset_return_form', 'Asset_Return_Form'),
+            ('final_settlement', 'hr_staff_management.action_report_final_settlement', 'Final_Settlement_Statement'),
+        ]
+        Attachment = self.env['ir.attachment'].sudo()
+        for rec in self:
+            rec._seed_default_exit_documents()
+            for doc_type, xml_id, filename_prefix in report_map:
+                doc_line = rec.exit_document_ids.filtered(lambda d: d.document_type == doc_type)[:1]
+                if not doc_line:
+                    continue
+                report = self.env.ref(xml_id, raise_if_not_found=False)
+                if not report:
+                    continue
+                content, mimetype = report._render_qweb_pdf(report.report_name, [rec.id])
+                ext = 'pdf' if mimetype == 'pdf' else 'html'
+                attachment = Attachment.create({
+                    'name': f'{filename_prefix}_{rec.reference}.{ext}',
+                    'type': 'binary',
+                    'datas': base64.b64encode(content),
+                    'res_model': 'hr.offboarding.exit.document',
+                    'res_id': doc_line.id,
+                    'mimetype': 'application/pdf' if ext == 'pdf' else 'text/html',
+                })
+                doc_line.sudo().write({
+                    'attachment_ids': [(4, attachment.id)],
+                    'generated_or_attached': True,
+                    'status': 'generated' if doc_line.status == 'not_generated' else doc_line.status,
+                    'date_issued': doc_line.date_issued or fields.Date.today(),
+                    'issued_by_id': doc_line.issued_by_id.id or self.env.user.id,
+                })
+
+    def action_generate_exit_documents(self):
+        self._archive_generated_exit_documents()
+        for rec in self:
+            rec.message_post(body='Exit documents generated and archived to the Exit Documents register.')

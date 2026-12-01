@@ -27,16 +27,16 @@ class HrOffboardingException(models.Model):
         string='Description of Outstanding Item', required=True)
     reason_for_non_completion = fields.Text(string='Reason for Non-Completion')
     monetary_value = fields.Float(
-        string='Monetary Value (if applicable)')
+        string='Monetary Value (if applicable)', tracking=True)
     responsible_officer_id = fields.Many2one(
-        'res.users', string='Responsible Officer')
+        'res.users', string='Responsible Officer', tracking=True)
     proposed_resolution = fields.Text(string='Proposed Resolution')
-    expected_resolution_date = fields.Date(string='Expected Resolution Date')
+    expected_resolution_date = fields.Date(string='Expected Resolution Date', tracking=True)
     waiver_approved = fields.Boolean(
         string='Waiver / Exception Approved', tracking=True)
     waiver_approved_by = fields.Many2one(
-        'res.users', string='Waiver Approved By')
-    waiver_approval_date = fields.Date(string='Waiver Approval Date')
+        'res.users', string='Waiver Approved By', tracking=True)
+    waiver_approval_date = fields.Date(string='Waiver Approval Date', tracking=True)
     waiver_comments = fields.Text(string='Waiver / Approval Comments')
     supporting_attachment = fields.Many2many(
         'ir.attachment',
@@ -49,7 +49,7 @@ class HrOffboardingException(models.Model):
         ('resolved', 'Resolved'),
         ('waived', 'Waived / Approved Exception'),
     ], string='Resolution Status', default='open', tracking=True)
-    date_resolved = fields.Date(string='Date Resolved')
+    date_resolved = fields.Date(string='Date Resolved', tracking=True)
     resolution_notes = fields.Text(string='Final Resolution Notes')
 
     @api.model_create_multi

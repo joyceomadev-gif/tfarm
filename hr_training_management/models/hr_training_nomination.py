@@ -105,6 +105,9 @@ class HrTrainingNomination(models.Model):
     employee_id = fields.Many2one(
         'hr.employee', string='Employee', required=True,
         tracking=True, ondelete='restrict')
+    employee_id_number = fields.Char(
+        related='employee_id.employee_id_number', store=True, readonly=True,
+        string='Staff / Employee ID')
     department_id = fields.Many2one(
         related='employee_id.department_id', store=True, readonly=True)
     job_id = fields.Many2one(
@@ -189,10 +192,11 @@ class HrTrainingNomination(models.Model):
     sv_reviewer_id = fields.Many2one(
         'res.users', string="Supervisor's Name", tracking=True)
     sv_review_date = fields.Date(string='Date of Recommendation')
+    sv_signature = fields.Binary(string='Supervisor Signature')
 
     # ── Section D: HR & Management Approval ──────────────────────────────────
-    hr_budget_available = fields.Boolean(string='Training Budget Available?')
-    hr_dept_budget_confirmed = fields.Boolean(string='Departmental Budget Confirmed?')
+    hr_budget_available = fields.Boolean(string='Training Budget Available?', readonly=True)
+    hr_dept_budget_confirmed = fields.Boolean(string='Departmental Budget Confirmed?', readonly=True)
     hr_recommendation = fields.Text(string="HR Manager's Recommendation")
     hr_recommended_by = fields.Many2one('res.users', string='HR Recommended By', tracking=True)
     hr_recommendation_date = fields.Date(string='HR Recommendation Date')
@@ -332,8 +336,12 @@ class HrTrainingNomination(models.Model):
     def action_approve(self):
         """Management approval for training nomination."""
         for rec in self:
-            if rec.state not in ('management_approval', 'hr_review'):
-                raise ValidationError('Nomination must be in Management Approval stage.')
+            if rec.state != 'management_approval':
+                raise ValidationError(
+                    'Nomination must be in Management Approval stage (HR recommendation required first).')
+            if not rec.hr_recommended_by:
+                raise ValidationError(
+                    'HR recommendation must be recorded before management approval.')
             if not rec.approved_budget:
                 rec.approved_budget = rec.total_budget or rec.estimated_cost
             if not rec.approved_budget:

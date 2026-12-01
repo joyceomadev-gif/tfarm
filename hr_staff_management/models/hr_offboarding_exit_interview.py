@@ -14,6 +14,7 @@ class HrOffboardingExitInterview(models.Model):
     interview_date = fields.Date(string='Interview Date')
     interviewer_id = fields.Many2one(
         'res.users', string='Interviewing HR Officer')
+    interviewer_signature = fields.Binary(string='Interviewer Signature')
     reason_for_leaving = fields.Text(string='Reason for Leaving')
     org_feedback = fields.Text(string="Employee's Feedback on the Organisation")
     management_feedback = fields.Text(string='Management and Supervisory Feedback')
@@ -48,6 +49,8 @@ class HrOffboardingExitInterview(models.Model):
         string='Confirmation of Return / Deletion of Company Information')
     exit_declaration_signed = fields.Boolean(
         string='Exit Confidentiality Declaration Signed')
+    employee_confidentiality_signature = fields.Binary(
+        string='Employee Confidentiality Declaration Signature')
     confidentiality_attachment = fields.Many2many(
         'ir.attachment',
         'hr_offboarding_conf_attachment_rel',

@@ -33,6 +33,9 @@ class HrOffboardingItAccess(models.Model):
         ('other', 'Other'),
     ], string='Access Type')
     employee_username = fields.Char(string='Employee Account / Username')
+    due_date = fields.Date(
+        related='offboarding_id.last_working_day', store=True,
+        string='Target Revocation Date (LWD)', readonly=True)
     revocation_datetime = fields.Datetime(string='Date and Time of Revocation')
     responsible_it_officer_id = fields.Many2one(
         'res.users', string='Responsible IT Officer')

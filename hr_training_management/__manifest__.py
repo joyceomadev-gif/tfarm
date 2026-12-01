@@ -7,6 +7,7 @@
 HR Training Management: training nomination lifecycle and appraisal links.
 
 Training lifecycle
+
 - Employee information retrieved from the HR record.
 - Nomination by supervisor or employee with category and objectives.
 - Provider, schedule and budget captured on the nomination.
@@ -18,11 +19,13 @@ Training lifecycle
 - Final HR training record as the master history.
 
 Independent statuses
+
 - Training approved: management has authorised the training.
 - Training completed: the employee submitted attendance evidence.
 - Training validated: the supervisor confirmed effectiveness.
 
 Performance cycle integration
+
 - A skills gap on a technical evaluation generates a draft nomination.
 - Training history is shown on the final scorecard.
 - Approved training must be validated or deferred before finalisation.

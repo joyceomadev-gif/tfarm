@@ -52,6 +52,10 @@
                     <button name="action_print_final_settlement" string="Print Settlement Statement"
                             type="object" class="btn-secondary"
                             invisible="state not in ['finance_settlement', 'exception_mgmt', 'documentation', 'completed']"/>
+                    <button name="action_generate_exit_documents" string="Generate &amp; Archive Exit PDFs"
+                            type="object" class="btn-secondary"
+                            groups="hr.group_hr_manager"
+                            invisible="state not in ['documentation', 'completed']"/>
                     <button name="action_cancel" string="Cancel"
                             type="object" class="btn-danger"
                             invisible="state in ['completed', 'cancelled']"/>
@@ -68,8 +72,12 @@
                         <group>
                             <field name="employee_id"
                                    readonly="state != 'draft'"/>
+                            <field name="employee_id_number" readonly="1"/>
+                            <field name="employee_record_status" readonly="1"/>
                             <field name="department_id" readonly="1"/>
                             <field name="job_id" readonly="1"/>
+                            <field name="grade_id" readonly="1"/>
+                            <field name="work_location_duty_station" readonly="1"/>
                             <field name="reporting_manager_id" readonly="1"/>
                             <field name="employment_type" readonly="1"/>
                             <field name="date_of_first_appointment" readonly="1"/>
@@ -95,6 +103,8 @@
                         <group>
                             <field name="employee_acknowledged"/>
                             <field name="employee_ack_date"
+                                   invisible="not employee_acknowledged"/>
+                            <field name="employee_ack_signature" widget="signature"
                                    invisible="not employee_acknowledged"/>
                             <field name="hr_officer_confirmation_id"/>
                         </group>
@@ -185,6 +195,7 @@
                                     <field name="access_type"/>
                                     <field name="system_name"/>
                                     <field name="employee_username"/>
+                                    <field name="due_date" readonly="1"/>
                                     <field name="revocation_datetime"/>
                                     <field name="responsible_it_officer_id"/>
                                     <field name="revocation_status"/>
@@ -235,6 +246,8 @@
                                                    invisible="not interview_conducted"/>
                                             <field name="interviewer_id"
                                                    invisible="not interview_conducted"/>
+                                            <field name="interviewer_signature" widget="signature"
+                                                   invisible="not interview_conducted"/>
                                             <field name="re_employment_eligible"/>
                                         </group>
                                         <group invisible="not interview_conducted">
@@ -257,6 +270,7 @@
                                         <field name="ip_obligations_reaffirmed"/>
                                         <field name="return_delete_company_info"/>
                                         <field name="exit_declaration_signed"/>
+                                        <field name="employee_confidentiality_signature" widget="signature"/>
                                     </group>
                                     <field name="confidentiality_attachment" widget="many2many_binary"
                                            string="Signed Confidentiality Declaration"/>

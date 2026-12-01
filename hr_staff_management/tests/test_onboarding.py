@@ -125,6 +125,8 @@ class TestSectionOAndDeclaration(HrStaffCase):
             'consent_date': date.today(),
             'consent_recorded_by_id': self.hr_manager.id,
             'consent_notice_version': 'NDPR-2026-v2',
+            'consent_purpose': 'Payroll and HR governance.',
+            'data_retention_period': '6 years post-exit.',
             'declaration_text': 'I declare the particulars are true.',
             'declarant_name': 'Adeyemi Tunde',
             'employee_declaration_signature': b'ZGVjbGFyYXRpb24=',
@@ -133,6 +135,8 @@ class TestSectionOAndDeclaration(HrStaffCase):
             'employee_id_number': 'ZG-9001',
         })
         self.assertEqual(employee.consent_notice_version, 'NDPR-2026-v2')
+        self.assertEqual(employee.consent_purpose, 'Payroll and HR governance.')
+        self.assertEqual(employee.data_retention_period, '6 years post-exit.')
         self.assertEqual(employee.declarant_name, 'Adeyemi Tunde')
         self.assertTrue(employee.employee_declaration_signature)
         self.assertEqual(employee.employee_declaration_date, date.today())

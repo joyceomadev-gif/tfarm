@@ -4,16 +4,17 @@
     'category': 'Human Resources',
     'summary': '360-Degree Performance Management with Goal Setting, Evaluations, and Coaching',
     'description': """
-        Complete HR Performance Management System featuring:
-        - Performance cycle management (annual, quarterly, etc.)
-        - Multi-evaluator assessment (technical, behavioral, peers, subordinates)
-        - SMART goal setting and tracking with progress updates
-        - Continuous coaching and review meetings
-        - Automated scorecard consolidation
-        - Employee appeals and acknowledgement
-        - Performance Improvement Plan (PIP) auto-trigger
-        - Historical archival and reporting
-        - Role-based dashboards (HR, Manager, Employee)
+Complete HR Performance Management System featuring:
+
+- Performance cycle management (annual, quarterly, etc.)
+- Multi-evaluator assessment (technical, behavioral, peers, subordinates)
+- SMART goal setting and tracking with progress updates
+- Continuous coaching and review meetings
+- Automated scorecard consolidation
+- Employee appeals and acknowledgement
+- Performance Improvement Plan (PIP) auto-trigger
+- Historical archival and reporting
+- Role-based dashboards (HR, Manager, Employee)
     """,
     'author': 'Kadi',
     'depends': [

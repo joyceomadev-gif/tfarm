@@ -19,6 +19,7 @@ class HrTrainingValidation(models.Model):
         'res.users', string="Supervisor's Name", required=True)
     validation_date = fields.Date(
         string='Date of Validation', default=fields.Date.today)
+    supervisor_signature = fields.Binary(string='Supervisor Signature')
 
     # Validation questions (from spec)
     attended = fields.Boolean(string='Was the Approved Training Attended?')

@@ -7,6 +7,7 @@
 HR Staff Management: employee personal data, onboarding and offboarding.
 
 Employee personal data
+
 - Extended personal information with surname, first name and other names.
 - Statutory numbers, bank details, education and professional qualifications.
 - Work experience, next of kin, dependants and emergency contacts.
@@ -14,6 +15,7 @@ Employee personal data
 - Declaration, data-protection consent and onboarding document checklist.
 
 Offboarding workflow
+
 - Exit initiation with 10 exit types and separate exit dates.
 - HR review of notice, leave, garden leave and restricted duties.
 - Handover and knowledge transfer checklist.

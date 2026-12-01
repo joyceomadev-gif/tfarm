@@ -61,7 +61,7 @@
                         string="Manager Sign-Off"
                         type="object"
                         class="btn-warning"
-                        groups="hr.group_hr_user"
+                        groups="base.group_user"
                         invisible="onboarding_status not in ['under_review']"/>
                 <button name="action_approve_onboarding"
                         string="Approve Onboarding"
@@ -122,8 +122,12 @@
                     </group>
                     <group string="Section B: Employment Details">
                         <group>
+                            <field name="employee_record_status" readonly="1"/>
+                            <field name="employee_id_number"/>
+                            <field name="grade_id"/>
                             <field name="date_of_first_appointment"/>
                             <field name="work_location_duty_station"/>
+                            <field name="work_location_id"/>
                             <field name="employment_type"/>
                             <field name="date_of_confirmation"/>
                         </group>
@@ -240,7 +244,7 @@
 
                 <!-- ── Family & Contacts ── -->
                 <page string="Family &amp; Contacts" name="family_contacts">
-                    <group string="Next of Kin">
+                    <group string="Next of Kin" groups="hr.group_hr_manager">
                         <field name="kin_ids" nolabel="1">
                             <list editable="bottom">
                                 <field name="is_primary"/>
@@ -253,7 +257,7 @@
                             </list>
                         </field>
                     </group>
-                    <group string="Spouse &amp; Dependants">
+                    <group string="Spouse &amp; Dependants" groups="hr.group_hr_manager">
                         <field name="dependant_ids" nolabel="1">
                             <list editable="bottom">
                                 <field name="sequence" widget="handle"/>
@@ -280,7 +284,7 @@
                 </page>
 
                 <!-- ── References ── -->
-                <page string="References" name="references">
+                <page string="References" name="references" groups="hr.group_hr_manager">
                     <field name="reference_ids">
                         <list editable="bottom">
                             <field name="sequence" widget="handle"/>
@@ -338,7 +342,7 @@
                 </page>
 
                 <!-- ── Guarantors ── -->
-                <page string="Guarantors" name="guarantors">
+                <page string="Guarantors" name="guarantors" groups="hr.group_hr_manager">
                     <field name="guarantor_ids">
                         <list>
                             <field name="sequence" widget="handle"/>
@@ -440,6 +444,8 @@
                             <field name="data_consent"/>
                             <field name="consent_notice_text"/>
                             <field name="consent_notice_version"/>
+                            <field name="consent_purpose"/>
+                            <field name="data_retention_period"/>
                             <field name="consent_date"/>
                             <field name="consent_recorded_by_id"/>
                         </group>

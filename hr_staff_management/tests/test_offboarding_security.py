@@ -1,4 +1,5 @@
 from odoo.exceptions import AccessError
+from odoo.tests import Form
 
 from .common import HrStaffCase
 
@@ -113,3 +114,61 @@ class TestRestrictedSettlement(HrStaffCase):
         summary = self.record.settlement_summary_id
         summary.with_user(self.finance_manager).action_finance_manager_approve()
         self.assertEqual(summary.settlement_approved_by, self.finance_manager)
+
+
+class TestReReviewSecurityFixes(HrStaffCase):
+    """PD-17 / XC-01: checklist access, form UI safety and child record rules."""
+
+    def test_officer_cannot_read_onboarding_checklist(self):
+        with self.assertRaises(AccessError):
+            self.env['hr.onboarding.document'].with_user(self.hr_officer).search([])
+
+    def test_officer_can_open_employee_form_without_access_error(self):
+        self.env['hr.employee.kin'].create({
+            'employee_id': self.employee.id,
+            'full_name': 'Kin One',
+            'relationship': 'Sibling',
+            'phone': '08000000011',
+        })
+        self.env['hr.employee.guarantor'].create({
+            'employee_id': self.employee.id,
+            'full_name': 'Guarantor Form',
+            'occupation': 'Accountant',
+            'residential_address': 'Abuja',
+            'phone': '08000000022',
+            'relationship': 'Mentor',
+        })
+        form = Form(self.employee.with_user(self.hr_officer))
+        self.assertEqual(form.surname, 'Okoro')
+
+    def test_officer_scoped_on_education_and_offboarding_child_models(self):
+        other_dept = self.env['hr.department'].create({'name': 'Secret Dept'})
+        other_emp = self.env['hr.employee'].create({
+            'surname': 'Secret',
+            'first_name': 'Staff',
+            'department_id': other_dept.id,
+        })
+        edu = self.env['hr.employee.education'].create({
+            'employee_id': other_emp.id,
+            'institution': 'Unilag',
+            'qualification': 'B.Sc',
+        })
+        self.assertNotIn(
+            edu, self.env['hr.employee.education'].with_user(self.hr_officer).search([]))
+        self.assertIn(
+            edu, self.env['hr.employee.education'].with_user(self.hr_manager).search([]))
+
+        record = self._new_offboarding(employee_id=other_emp.id).with_user(self.hr_manager)
+        record.action_initiate()
+        self.assertFalse(
+            self.env['hr.offboarding.handover'].with_user(self.hr_officer).search(
+                [('offboarding_id', '=', record.id)]))
+        self.assertFalse(
+            self.env['hr.offboarding.asset'].with_user(self.hr_officer).search(
+                [('offboarding_id', '=', record.id)]))
+        self.assertFalse(
+            self.env['hr.offboarding.it.access'].with_user(self.hr_officer).search(
+                [('offboarding_id', '=', record.id)]))
+        self.assertFalse(
+            self.env['hr.offboarding.exit.document'].with_user(self.hr_officer).search(
+                [('offboarding_id', '=', record.id)]))

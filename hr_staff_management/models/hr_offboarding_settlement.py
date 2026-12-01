@@ -23,8 +23,8 @@ class HrOffboardingSettlement(models.Model):
     monetary_type = fields.Selection([
         ('monetary', 'Monetary'),
         ('non_monetary', 'Non-Monetary'),
-    ], string='Monetary Classification', default='monetary', required=True)
-    description = fields.Char(string='Description', required=True)
+    ], string='Monetary Classification', default='monetary', required=True, tracking=True)
+    description = fields.Char(string='Description', required=True, tracking=True)
     item_category = fields.Selection([
         # Entitlements
         ('outstanding_salary', 'Outstanding Salary'),
@@ -43,13 +43,13 @@ class HrOffboardingSettlement(models.Model):
         ('damaged_property', 'Damaged / Missing Company Property'),
         ('outstanding_expenses', 'Outstanding Expenses'),
         ('other_recovery', 'Other Approved Deduction'),
-    ], string='Category')
+    ], string='Category', tracking=True)
     amount = fields.Float(string='Amount', required=True, tracking=True)
     currency_id = fields.Many2one(
         'res.currency', string='Currency',
         default=lambda self: self.env.company.currency_id)
     date_identified = fields.Date(
-        string='Date Identified', default=fields.Date.today)
+        string='Date Identified', default=fields.Date.today, tracking=True)
     status = fields.Selection([
         ('pending', 'Pending'),
         ('agreed', 'Agreed'),
@@ -58,10 +58,10 @@ class HrOffboardingSettlement(models.Model):
         ('waived', 'Waived'),
         ('disputed', 'Disputed'),
     ], string='Status', default='pending', tracking=True)
-    settlement_date = fields.Date(string='Date Settled')
+    settlement_date = fields.Date(string='Date Settled', tracking=True)
     responsible_department = fields.Char(string='Responsible Department')
-    responsible_officer_id = fields.Many2one('res.users', string='Responsible Officer')
-    employee_acknowledged = fields.Boolean(string='Employee Acknowledgement')
+    responsible_officer_id = fields.Many2one('res.users', string='Responsible Officer', tracking=True)
+    employee_acknowledged = fields.Boolean(string='Employee Acknowledgement', tracking=True)
     remarks = fields.Text(string='Remarks')
     attachment_ids = fields.Many2many(
         'ir.attachment',

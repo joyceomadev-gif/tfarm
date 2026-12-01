@@ -106,3 +106,46 @@ class TestValidationTiming(TrainingCase):
         nomination.validation_status = 'validated'
         nomination.invalidate_recordset(['is_validation_late'])
         self.assertFalse(nomination.is_validation_late)
+
+
+class TestReReviewTrainingFixes(TrainingCase):
+    """TRN-01 / TRN-04 / TRN-05 / TRN-07 / TRN-14: strict 2-step approval, fields, cron."""
+
+    def test_cannot_approve_without_hr_recommendation(self):
+        nomination = self._new_nomination()
+        nomination.action_submit()
+        nomination.action_to_supervisor_review()
+        nomination.with_user(self.supervisor_user).action_supervisor_recommend()
+        self.assertEqual(nomination.state, 'hr_review')
+        with self.assertRaises(ValidationError):
+            nomination.with_user(self.hr_manager).action_approve()
+
+    def test_employee_id_and_grade_retrieved_from_employee(self):
+        grade = self.env['hr.employee.grade'].create({'name': 'Grade 5', 'code': 'G5'})
+        self.employee.write({'employee_id_number': 'ZG-777', 'grade_id': grade.id})
+        nomination = self._new_nomination()
+        self.assertEqual(nomination.employee_id_number, 'ZG-777')
+        self.assertEqual(nomination.grade_id, grade)
+
+    def test_cron_training_reminders_schedules_activities(self):
+        past = date.today() - timedelta(days=5)
+        nom_ev = self._new_nomination(proposed_end_date=past)
+        nom_ev._approval_write({'state': 'approved', 'completion_status': 'not_attended'})
+
+        nom_val = self._new_nomination(validation_due_date=past)
+        nom_val._approval_write({'state': 'evidence_submitted', 'validation_status': 'pending'})
+
+        self.env['hr.training.nomination'].cron_training_reminders()
+        self.assertTrue(nom_ev.activity_ids.filtered(lambda a: 'Evidence Submission' in (a.summary or '')))
+        self.assertTrue(nom_val.activity_ids.filtered(lambda a: 'Supervisor Validation' in (a.summary or '')))
+
+    def test_supervisor_signatures_save(self):
+        nomination = self._new_nomination(sv_signature=b'c3Y=')
+        self.assertTrue(nomination.sv_signature)
+        validation = self.env['hr.training.validation'].create({
+            'nomination_id': nomination.id,
+            'supervisor_id': self.supervisor_user.id,
+            'effectiveness_assessment': 'Effective.',
+            'supervisor_signature': b'dmFs',
+        })
+        self.assertTrue(validation.supervisor_signature)

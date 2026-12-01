@@ -7,12 +7,14 @@
 HR Background Screening: employee checks, document verification, due diligence.
 
 Confidentiality and access control
+
 - Dedicated roles: Authorized Screening Officer and Managing Director.
 - Access is granted and withdrawn through a role-assignment record.
 - Isolated from standard HR users and employees.
 - Full audit trail on every check and source document validation.
 
 Screening categories
+
 - Identity and personal information.
 - Guarantor and reference.
 - Employment history.
@@ -30,6 +32,7 @@ Screening categories
 - Source document verification register and document summary.
 
 Design controls
+
 - Check templates selected by job, department and employment type.
 - Baseline template excludes medical and drug screening.
 - Sensitive categories need consent, lawful basis and justification.
