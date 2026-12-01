@@ -49,3 +49,8 @@ class HrOffboardingAsset(models.Model):
     monetary_value = fields.Float(
         string='Estimated Value (for recoveries)',
         help='Only relevant if asset is damaged or missing and cost recovery is applicable.')
+    attachment_ids = fields.Many2many(
+        'ir.attachment',
+        'hr_offboarding_asset_attachment_rel',
+        'asset_id', 'attachment_id',
+        string='Asset Return Form / Supporting Documents')

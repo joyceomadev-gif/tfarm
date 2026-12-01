@@ -101,6 +101,12 @@
                 </div>
             </xpath>
 
+            <!-- Skills Gap fields in Technical Evaluation -->
+            <xpath expr="//field[@name='evaluator_comments']" position="before">
+                <field name="skills_gap_identified"/>
+                <field name="skills_gap_description" invisible="not skills_gap_identified"/>
+            </xpath>
+
             <!-- Hidden field needed for button visibility -->
             <xpath expr="//sheet" position="inside">
                 <field name="training_nomination_count" invisible="1"/>
@@ -147,6 +153,9 @@
                                     string="+ Nominate Training"
                                     type="object"
                                     class="btn-warning"/>
+                            <field name="training_deferral_reason"
+                                   invisible="cycle_unvalidated_training == 0"
+                                   placeholder="Reason for deferring unvalidated training before final scorecard approval..."/>
                         </group>
                     </group>
                     <field name="training_record_ids" readonly="1">

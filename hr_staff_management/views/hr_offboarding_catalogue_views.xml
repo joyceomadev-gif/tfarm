@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- 1. Clearance Departments -->
+    <record id="view_hr_offboarding_dept_config_list" model="ir.ui.view">
+        <field name="name">hr.offboarding.dept.config.list</field>
+        <field name="model">hr.offboarding.dept.config</field>
+        <field name="arch" type="xml">
+            <list string="Clearance Departments" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="default_officer_id"/>
+                <field name="default_officer_group_id"/>
+                <field name="default_dept_head_id"/>
+                <field name="default_dept_head_group_id"/>
+                <field name="is_mandatory"/>
+                <field name="active"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_hr_offboarding_dept_config" model="ir.actions.act_window">
+        <field name="name">Clearance Departments</field>
+        <field name="res_model">hr.offboarding.dept.config</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- 2. Handover Items -->
+    <record id="view_hr_offboarding_handover_config_list" model="ir.ui.view">
+        <field name="name">hr.offboarding.handover.item.config.list</field>
+        <field name="model">hr.offboarding.handover.item.config</field>
+        <field name="arch" type="xml">
+            <list string="Handover Items Catalogue" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="item_type"/>
+                <field name="is_mandatory"/>
+                <field name="active"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_hr_offboarding_handover_config" model="ir.actions.act_window">
+        <field name="name">Handover Checklist Items</field>
+        <field name="res_model">hr.offboarding.handover.item.config</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- 3. Asset Types -->
+    <record id="view_hr_offboarding_asset_config_list" model="ir.ui.view">
+        <field name="name">hr.offboarding.asset.type.config.list</field>
+        <field name="model">hr.offboarding.asset.type.config</field>
+        <field name="arch" type="xml">
+            <list string="Asset Types Catalogue" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="code"/>
+                <field name="active"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_hr_offboarding_asset_config" model="ir.actions.act_window">
+        <field name="name">Offboarding Asset Types</field>
+        <field name="res_model">hr.offboarding.asset.type.config</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- 4. IT Systems -->
+    <record id="view_hr_offboarding_it_config_list" model="ir.ui.view">
+        <field name="name">hr.offboarding.it.system.config.list</field>
+        <field name="model">hr.offboarding.it.system.config</field>
+        <field name="arch" type="xml">
+            <list string="IT Systems Catalogue" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="access_type"/>
+                <field name="active"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_hr_offboarding_it_config" model="ir.actions.act_window">
+        <field name="name">IT Systems &amp; Access Types</field>
+        <field name="res_model">hr.offboarding.it.system.config</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+</odoo>

@@ -29,6 +29,13 @@ class HrOffboardingExitDocument(models.Model):
     sequence = fields.Integer(string='#', default=10)
     document_type = fields.Selection(
         EXIT_DOCUMENT_TYPES, string='Document', required=True)
+    document_title = fields.Char(string='Document Title')
+    is_mandatory = fields.Boolean(string='Mandatory', default=True)
+    status = fields.Selection([
+        ('not_generated', 'Not Generated'),
+        ('generated', 'Generated'),
+        ('issued', 'Issued to Employee'),
+    ], string='Status', default='not_generated', required=True)
     is_required = fields.Selection([
         ('yes', 'Yes'),
         ('where_applicable', 'Where Applicable'),
@@ -44,9 +51,7 @@ class HrOffboardingExitDocument(models.Model):
         string='Document Files')
     remarks = fields.Text(string='Remarks')
 
-    def name_get(self):
-        result = []
+    def _compute_display_name(self):
         for rec in self:
-            label = dict(EXIT_DOCUMENT_TYPES).get(rec.document_type, 'Document')
-            result.append((rec.id, label))
-        return result
+            rec.display_name = rec.document_title or dict(EXIT_DOCUMENT_TYPES).get(
+                rec.document_type, 'Document')

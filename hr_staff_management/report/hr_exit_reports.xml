@@ -1,0 +1,281 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         REPORT ACTIONS (DECISION 4)
+    ════════════════════════════════════════════════════════════════════════ -->
+
+    <record id="action_report_certificate_of_service" model="ir.actions.report">
+        <field name="name">Certificate of Service</field>
+        <field name="model">hr.offboarding.record</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">hr_staff_management.report_certificate_of_service_template</field>
+        <field name="report_file">hr_staff_management.report_certificate_of_service_template</field>
+        <field name="print_report_name">'Certificate_of_Service_' + (object.employee_id.name or 'Staff')</field>
+        <field name="binding_model_id" ref="model_hr_offboarding_record"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <record id="action_report_asset_return_form" model="ir.actions.report">
+        <field name="name">Asset Return Form</field>
+        <field name="model">hr.offboarding.record</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">hr_staff_management.report_asset_return_form_template</field>
+        <field name="report_file">hr_staff_management.report_asset_return_form_template</field>
+        <field name="print_report_name">'Asset_Return_Form_' + (object.employee_id.name or 'Staff')</field>
+        <field name="binding_model_id" ref="model_hr_offboarding_record"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <record id="action_report_final_settlement" model="ir.actions.report">
+        <field name="name">Final Settlement Statement</field>
+        <field name="model">hr.offboarding.record</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">hr_staff_management.report_final_settlement_template</field>
+        <field name="report_file">hr_staff_management.report_final_settlement_template</field>
+        <field name="print_report_name">'Final_Settlement_Statement_' + (object.employee_id.name or 'Staff')</field>
+        <field name="binding_model_id" ref="model_hr_offboarding_record"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         REPORT TEMPLATES
+    ════════════════════════════════════════════════════════════════════════ -->
+
+    <!-- 1. Certificate of Service -->
+    <template id="report_certificate_of_service_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="web.external_layout">
+                    <div class="page" style="font-family: Arial, sans-serif; padding: 30px;">
+                        <div class="text-center mb-5">
+                            <h1 style="font-size: 28px; font-weight: bold; text-transform: uppercase; letter-spacing: 2px;">Certificate of Service</h1>
+                            <p style="color: #666; font-size: 14px;">Issued pursuant to company exit and employment regulations</p>
+                            <hr style="border-top: 2px solid #333; margin-top: 20px; margin-bottom: 30px;"/>
+                        </div>
+
+                        <p style="font-size: 16px; line-height: 1.8;">
+                            This is to certify that <strong><t t-esc="doc.employee_id.name"/></strong> 
+                            (Staff ID: <strong><t t-esc="doc.employee_id.employee_id_number or doc.employee_id.barcode or 'N/A'"/></strong>) 
+                            was employed by <strong><t t-esc="doc.company_id.name or 'ZGIL'"/></strong>.
+                        </p>
+
+                        <table class="table table-bordered mt-4 mb-4" style="font-size: 14px;">
+                            <tbody>
+                                <tr>
+                                    <td style="width: 35%; font-weight: bold; background-color: #f8f9fa;">Designation / Role:</td>
+                                    <td><t t-esc="doc.job_id.name or doc.employee_id.job_title or 'N/A'"/></td>
+                                </tr>
+                                <tr>
+                                    <td style="font-weight: bold; background-color: #f8f9fa;">Department:</td>
+                                    <td><t t-esc="doc.department_id.name or 'N/A'"/></td>
+                                </tr>
+                                <tr>
+                                    <td style="font-weight: bold; background-color: #f8f9fa;">Employment Type:</td>
+                                    <td><t t-esc="doc.employment_type or 'Permanent'"/></td>
+                                </tr>
+                                <tr>
+                                    <td style="font-weight: bold; background-color: #f8f9fa;">Date of First Appointment:</td>
+                                    <td><t t-esc="doc.date_of_first_appointment or 'N/A'"/></td>
+                                </tr>
+                                <tr>
+                                    <td style="font-weight: bold; background-color: #f8f9fa;">Last Working Day:</td>
+                                    <td><t t-esc="doc.last_working_day or 'N/A'"/></td>
+                                </tr>
+                                <tr>
+                                    <td style="font-weight: bold; background-color: #f8f9fa;">Effective Exit Date:</td>
+                                    <td><t t-esc="doc.effective_exit_date or 'N/A'"/></td>
+                                </tr>
+                                <tr>
+                                    <td style="font-weight: bold; background-color: #f8f9fa;">Reason for Exit:</td>
+                                    <td><t t-esc="dict(doc._fields['exit_type'].selection).get(doc.exit_type) or doc.exit_type"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <p style="font-size: 14px; line-height: 1.6;">
+                            During their period of service, the employee fulfilled their duties in accordance with company standards. 
+                            Multi-department exit clearance has been formally verified and completed.
+                        </p>
+
+                        <div class="row mt-5 pt-5" style="margin-top: 80px;">
+                            <div class="col-6">
+                                <p style="border-top: 1px solid #333; width: 80%; padding-top: 5px; font-weight: bold;">
+                                    Authorised Human Resources Representative
+                                </p>
+                                <p style="font-size: 13px; color: #555;">Date: <t t-esc="doc.final_approval_date or context_timestamp(datetime.datetime.now()).strftime('%Y-%m-%d')"/></p>
+                            </div>
+                            <div class="col-6 text-right">
+                                <p style="border-top: 1px solid #333; width: 80%; margin-left: 20%; padding-top: 5px; font-weight: bold;">
+                                    Managing Director / Corporate Seal
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <!-- 2. Asset Return Form -->
+    <template id="report_asset_return_form_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="web.external_layout">
+                    <div class="page" style="font-family: Arial, sans-serif; padding: 20px;">
+                        <div class="text-center mb-4">
+                            <h2 style="font-weight: bold; text-transform: uppercase;">Company Asset Recovery &amp; Return Form</h2>
+                            <p style="font-size: 14px; color: #555;">Record Reference: <t t-esc="doc.reference"/></p>
+                        </div>
+
+                        <div class="row mb-3" style="font-size: 13px;">
+                            <div class="col-6">
+                                <p><strong>Employee Name:</strong> <t t-esc="doc.employee_id.name"/></p>
+                                <p><strong>Staff ID:</strong> <t t-esc="doc.employee_id.employee_id_number or 'N/A'"/></p>
+                                <p><strong>Department:</strong> <t t-esc="doc.department_id.name"/></p>
+                            </div>
+                            <div class="col-6">
+                                <p><strong>Last Working Day:</strong> <t t-esc="doc.last_working_day"/></p>
+                                <p><strong>Effective Exit Date:</strong> <t t-esc="doc.effective_exit_date"/></p>
+                                <p><strong>All Assets Returned:</strong> <t t-esc="'Yes' if doc.all_assets_returned else 'No'"/></p>
+                            </div>
+                        </div>
+
+                        <h4>Assigned Assets Register</h4>
+                        <table class="table table-sm table-bordered mt-2 mb-4" style="font-size: 12px;">
+                            <thead style="background-color: #f1f1f1;">
+                                <tr>
+                                    <th>Asset Type</th>
+                                    <th>Description</th>
+                                    <th>Serial / ID</th>
+                                    <th>Status</th>
+                                    <th>Condition</th>
+                                    <th>Date Returned</th>
+                                    <th>Officer</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="doc.asset_ids" t-as="asset">
+                                    <td><t t-esc="dict(asset._fields['asset_type'].selection).get(asset.asset_type) or asset.asset_type"/></td>
+                                    <td><t t-esc="asset.asset_description"/></td>
+                                    <td><t t-esc="asset.asset_id_serial or '-'"/></td>
+                                    <td><t t-esc="dict(asset._fields['return_status'].selection).get(asset.return_status) or asset.return_status"/></td>
+                                    <td><t t-esc="dict(asset._fields['condition'].selection).get(asset.condition) or '-'"/></td>
+                                    <td><t t-esc="asset.date_returned or '-'"/></td>
+                                    <td><t t-esc="asset.responsible_officer_id.name or '-'"/></td>
+                                </tr>
+                                <tr t-if="not doc.asset_ids">
+                                    <td colspan="7" class="text-center text-muted">No assets logged in register.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <div class="row mt-5" style="margin-top: 60px;">
+                            <div class="col-6">
+                                <p style="border-top: 1px solid #333; width: 85%; padding-top: 5px; font-weight: bold;">
+                                    Asset Recovery Officer Signature
+                                </p>
+                            </div>
+                            <div class="col-6 text-right">
+                                <p style="border-top: 1px solid #333; width: 85%; margin-left: 15%; padding-top: 5px; font-weight: bold;">
+                                    Employee Acknowledgement Signature
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <!-- 3. Final Settlement Statement -->
+    <template id="report_final_settlement_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="web.external_layout">
+                    <div class="page" style="font-family: Arial, sans-serif; padding: 20px;">
+                        <div class="text-center mb-4">
+                            <h2 style="font-weight: bold; text-transform: uppercase;">Final Settlement Statement</h2>
+                            <p style="font-size: 14px; color: #555;">Record Reference: <t t-esc="doc.reference"/> | Target: 30 Days from Notice</p>
+                        </div>
+
+                        <div class="row mb-3" style="font-size: 13px;">
+                            <div class="col-6">
+                                <p><strong>Employee:</strong> <t t-esc="doc.employee_id.name"/></p>
+                                <p><strong>Department:</strong> <t t-esc="doc.department_id.name"/></p>
+                                <p><strong>Exit Notice Date:</strong> <t t-esc="doc.exit_notice_date"/></p>
+                            </div>
+                            <div class="col-6">
+                                <p><strong>Last Working Day:</strong> <t t-esc="doc.last_working_day"/></p>
+                                <p><strong>Settlement Due Date:</strong> <t t-esc="doc.settlement_due_date"/></p>
+                                <p><strong>Status:</strong> <t t-esc="'OVERDUE' if doc.is_settlement_overdue else 'On Schedule'"/></p>
+                            </div>
+                        </div>
+
+                        <h4>Itemised Entitlements &amp; Deductions</h4>
+                        <table class="table table-sm table-bordered mt-2 mb-4" style="font-size: 12px;">
+                            <thead style="background-color: #f1f1f1;">
+                                <tr>
+                                    <th>Type</th>
+                                    <th>Category</th>
+                                    <th>Description</th>
+                                    <th>Date Identified</th>
+                                    <th>Status</th>
+                                    <th class="text-right">Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="doc.settlement_ids" t-as="line">
+                                    <td><t t-esc="line.settlement_type.title()"/></td>
+                                    <td><t t-esc="line.item_category or '-'"/></td>
+                                    <td><t t-esc="line.description"/></td>
+                                    <td><t t-esc="line.date_identified or '-'"/></td>
+                                    <td><t t-esc="line.status.title() if line.status else '-'"/></td>
+                                    <td class="text-right">
+                                        <t t-if="line.settlement_type == 'recovery'">-</t>
+                                        <t t-esc="'{:,.2f}'.format(line.amount)"/>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <t t-set="summary" t-value="doc.settlement_summary_id or (doc.settlement_summary_ids and doc.settlement_summary_ids[0])"/>
+                        <div class="row justify-content-end mt-3 mb-4">
+                            <div class="col-6">
+                                <table class="table table-sm table-bordered" style="font-size: 14px;">
+                                    <tbody>
+                                        <tr>
+                                            <td style="font-weight: bold;">Gross Entitlements:</td>
+                                            <td class="text-right"><t t-esc="'{:,.2f}'.format(summary.total_gross_entitlements if summary else 0.0)"/></td>
+                                        </tr>
+                                        <tr>
+                                            <td style="font-weight: bold; color: red;">Total Deductions / Recoveries:</td>
+                                            <td class="text-right" style="color: red;">(<t t-esc="'{:,.2f}'.format(summary.total_recoveries if summary else 0.0)"/>)</td>
+                                        </tr>
+                                        <tr style="background-color: #f8f9fa; font-size: 16px;">
+                                            <td style="font-weight: bold;">Net Settlement Payable:</td>
+                                            <td class="text-right" style="font-weight: bold;"><t t-esc="'{:,.2f}'.format(summary.net_settlement_amount if summary else 0.0)"/></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="row mt-5" style="margin-top: 60px;">
+                            <div class="col-4">
+                                <p style="border-top: 1px solid #333; padding-top: 5px; font-weight: bold;">Finance Officer</p>
+                            </div>
+                            <div class="col-4 text-center">
+                                <p style="border-top: 1px solid #333; padding-top: 5px; font-weight: bold;">Finance Manager Approval</p>
+                            </div>
+                            <div class="col-4 text-right">
+                                <p style="border-top: 1px solid #333; padding-top: 5px; font-weight: bold;">Employee Acceptance</p>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+</odoo>

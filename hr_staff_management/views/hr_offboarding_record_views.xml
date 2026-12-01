@@ -44,6 +44,14 @@
                             type="object" class="btn-success"
                             groups="hr.group_hr_manager"
                             invisible="state != 'documentation'"/>
+                    <button name="action_print_certificate_of_service" string="Print Certificate of Service"
+                            type="object" class="btn-secondary"
+                            invisible="state != 'completed'"/>
+                    <button name="action_print_asset_return_form" string="Print Asset Return Form"
+                            type="object" class="btn-secondary"/>
+                    <button name="action_print_final_settlement" string="Print Settlement Statement"
+                            type="object" class="btn-secondary"
+                            invisible="state not in ['finance_settlement', 'exception_mgmt', 'documentation', 'completed']"/>
                     <button name="action_cancel" string="Cancel"
                             type="object" class="btn-danger"
                             invisible="state in ['completed', 'cancelled']"/>
@@ -108,6 +116,7 @@
                                 </group>
                                 <group string="Leave">
                                     <field name="outstanding_leave_days"/>
+                                    <field name="leave_days_to_be_paid"/>
                                     <field name="leave_encashment_amount"/>
                                 </group>
                                 <group string="Garden Leave / Restrictions">
@@ -125,6 +134,7 @@
                                     <field name="hr_notice_confirmed"/>
                                 </group>
                             </group>
+                            <field name="notice_supporting_document_ids" widget="many2many_binary" string="Notice Supporting Documents"/>
                         </page>
 
                         <!-- Section C: Handover -->
@@ -141,6 +151,7 @@
                                     <field name="successor_officer"/>
                                     <field name="manager_confirmed"/>
                                     <field name="remarks"/>
+                                    <field name="attachment_ids" widget="many2many_binary" string="Evidence"/>
                                 </list>
                             </field>
                         </page>
@@ -161,15 +172,13 @@
                                     <field name="employee_confirmed"/>
                                     <field name="monetary_value"/>
                                     <field name="remarks"/>
+                                    <field name="attachment_ids" widget="many2many_binary" string="Return Form/Photo"/>
                                 </list>
                             </field>
                         </page>
 
                         <!-- Section E: IT Access -->
                         <page string="E: IT &amp; Access Revocation" name="it_clearance">
-                            <div class="alert alert-warning" role="alert">
-                                <strong>Important:</strong> IT access revocation must be completed on or before the approved last working day, independent of Finance clearance.
-                            </div>
                             <field name="it_access_ids">
                                 <list editable="bottom">
                                     <field name="sequence" widget="handle"/>
@@ -179,7 +188,11 @@
                                     <field name="revocation_datetime"/>
                                     <field name="responsible_it_officer_id"/>
                                     <field name="revocation_status"/>
+                                    <field name="is_revoked_after_lwd"/>
+                                    <field name="exception_reason"/>
+                                    <field name="exception_approver_id"/>
                                     <field name="remarks"/>
+                                    <field name="confirmation_attachment" widget="many2many_binary" string="Evidence"/>
                                 </list>
                             </field>
                         </page>
@@ -199,11 +212,14 @@
                                     <field name="date_cleared"/>
                                     <field name="dept_head_approved"/>
                                     <button name="action_clear" string="Clear" type="object"
-                                            class="btn-success btn-sm"
-                                            invisible="clearance_status in ['cleared', 'not_applicable']"/>
+                                             class="btn-success btn-sm"
+                                             invisible="clearance_status in ['cleared', 'not_applicable']"/>
                                     <button name="action_not_applicable" string="N/A" type="object"
-                                            class="btn-secondary btn-sm"
-                                            invisible="clearance_status in ['cleared', 'not_applicable']"/>
+                                             class="btn-secondary btn-sm"
+                                             invisible="clearance_status in ['cleared', 'not_applicable']"/>
+                                    <button name="action_approve_head" string="Head Approve" type="object"
+                                             class="btn-primary btn-sm"
+                                             invisible="dept_head_approved or clearance_status not in ['cleared', 'not_applicable']"/>
                                 </list>
                             </field>
                         </page>
@@ -254,17 +270,71 @@
                                 <list editable="bottom" decoration-success="settlement_type=='entitlement'" decoration-danger="settlement_type=='recovery'">
                                     <field name="sequence" widget="handle"/>
                                     <field name="settlement_type"/>
+                                    <field name="monetary_type"/>
                                     <field name="item_category"/>
                                     <field name="description"/>
                                     <field name="amount" sum="Total"/>
                                     <field name="currency_id"/>
                                     <field name="status"/>
+                                    <field name="date_identified"/>
                                     <field name="settlement_date"/>
                                     <field name="responsible_department"/>
                                     <field name="employee_acknowledged"/>
                                     <field name="remarks"/>
                                     <field name="signed_amount" sum="Net" string="Net"/>
+                                    <field name="attachment_ids" widget="many2many_binary" string="Evidence"/>
                                 </list>
+                            </field>
+                            <group string="30-Day Settlement Target &amp; Summary">
+                                <group>
+                                    <field name="settlement_due_date"/>
+                                    <field name="is_settlement_overdue"/>
+                                </group>
+                            </group>
+                            <field name="settlement_summary_ids">
+                                <list create="false" delete="false">
+                                    <field name="total_gross_entitlements"/>
+                                    <field name="total_recoveries"/>
+                                    <field name="net_settlement_amount"/>
+                                    <field name="settlement_due_date"/>
+                                    <field name="is_settlement_overdue"/>
+                                    <field name="finance_manager_id"/>
+                                    <field name="approval_date"/>
+                                    <field name="payment_date"/>
+                                    <button name="action_finance_manager_approve" string="Finance Manager Approve"
+                                            type="object" class="btn-success btn-sm"
+                                            invisible="finance_manager_id != False"/>
+                                </list>
+                                <form string="Settlement Summary">
+                                    <header>
+                                        <button name="action_finance_manager_approve" string="Finance Manager Approve"
+                                                type="object" class="btn-success"
+                                                invisible="finance_manager_id != False"/>
+                                    </header>
+                                    <sheet>
+                                        <group>
+                                            <group string="Totals">
+                                                <field name="total_gross_entitlements"/>
+                                                <field name="total_recoveries"/>
+                                                <field name="net_settlement_amount" class="oe_subtotal_footer_separator"/>
+                                                <field name="settlement_due_date"/>
+                                                <field name="is_settlement_overdue"/>
+                                            </group>
+                                            <group string="Approvals &amp; Payment">
+                                                <field name="finance_officer_id"/>
+                                                <field name="finance_manager_id"/>
+                                                <field name="approval_date"/>
+                                                <field name="payment_date"/>
+                                                <field name="payment_reference"/>
+                                            </group>
+                                        </group>
+                                        <field name="attachment_ids" widget="many2many_binary" string="Final Settlement Statement &amp; Payment Evidence"/>
+                                    </sheet>
+                                    <div class="oe_chatter">
+                                        <field name="message_follower_ids"/>
+                                        <field name="message_ids"/>
+                                    </div>
+                                </form>
                             </field>
                         </page>
 
@@ -286,6 +356,34 @@
                                             class="btn-warning btn-sm"
                                             invisible="resolution_status in ['resolved', 'waived']"/>
                                 </list>
+                                <form string="Exception">
+                                    <sheet>
+                                        <group>
+                                            <group>
+                                                <field name="reference"/>
+                                                <field name="department_raising"/>
+                                                <field name="responsible_officer_id"/>
+                                                <field name="monetary_value"/>
+                                                <field name="expected_resolution_date"/>
+                                            </group>
+                                            <group>
+                                                <field name="resolution_status"/>
+                                                <field name="waiver_approved"/>
+                                                <field name="waiver_approved_by"/>
+                                                <field name="waiver_approval_date"/>
+                                                <field name="date_resolved"/>
+                                            </group>
+                                        </group>
+                                        <group>
+                                            <field name="description"/>
+                                            <field name="reason_for_non_completion"/>
+                                            <field name="proposed_resolution"/>
+                                            <field name="waiver_comments"/>
+                                            <field name="resolution_notes"/>
+                                        </group>
+                                        <field name="supporting_attachment" widget="many2many_binary"/>
+                                    </sheet>
+                                </form>
                             </field>
                         </page>
 
@@ -295,13 +393,78 @@
                                 <list editable="bottom">
                                     <field name="sequence" widget="handle"/>
                                     <field name="document_type"/>
-                                    <field name="is_required"/>
-                                    <field name="generated_or_attached"/>
+                                    <field name="document_title"/>
+                                    <field name="is_mandatory"/>
+                                    <field name="status"/>
                                     <field name="date_issued"/>
                                     <field name="issued_by_id"/>
+                                    <field name="attachment_ids" widget="many2many_binary" string="Files"/>
                                     <field name="remarks"/>
                                 </list>
                             </field>
+                        </page>
+
+                        <!-- Section L: Final Certification & 9 Sign-Offs (OFF-18) -->
+                        <page string="L: Final Certification" name="final_certification">
+                            <group string="Exit Clearance Status &amp; Closure">
+                                <group>
+                                    <field name="exit_clearance_status" readonly="1"/>
+                                    <field name="outstanding_exceptions_count" readonly="1"/>
+                                    <field name="system_closure_date" readonly="1"/>
+                                </group>
+                                <group>
+                                    <field name="completed_by_id" readonly="1"/>
+                                    <field name="final_approval_by_id" readonly="1"/>
+                                    <field name="final_approval_date" readonly="1"/>
+                                </group>
+                            </group>
+                            <group string="Nine Mandatory Sign-Offs (OFF-18)" col="3">
+                                <group string="1. Handover Officer">
+                                    <field name="signoff_handover_signature" widget="signature"/>
+                                    <field name="signoff_handover_date"/>
+                                    <field name="signoff_handover_by"/>
+                                </group>
+                                <group string="2. Asset Officer">
+                                    <field name="signoff_assets_signature" widget="signature"/>
+                                    <field name="signoff_assets_date"/>
+                                    <field name="signoff_assets_by"/>
+                                </group>
+                                <group string="3. IT Officer">
+                                    <field name="signoff_it_signature" widget="signature"/>
+                                    <field name="signoff_it_date"/>
+                                    <field name="signoff_it_by"/>
+                                </group>
+                                <group string="4. Dept Clearance Officer">
+                                    <field name="signoff_dept_officer_signature" widget="signature"/>
+                                    <field name="signoff_dept_officer_date"/>
+                                    <field name="signoff_dept_officer_by"/>
+                                </group>
+                                <group string="5. Department Head">
+                                    <field name="signoff_dept_head_signature" widget="signature"/>
+                                    <field name="signoff_dept_head_date"/>
+                                    <field name="signoff_dept_head_by"/>
+                                </group>
+                                <group string="6. Exit Interviewer">
+                                    <field name="signoff_exit_interview_signature" widget="signature"/>
+                                    <field name="signoff_exit_interview_date"/>
+                                    <field name="signoff_exit_interview_by"/>
+                                </group>
+                                <group string="7. Finance Officer">
+                                    <field name="signoff_finance_officer_signature" widget="signature"/>
+                                    <field name="signoff_finance_officer_date"/>
+                                    <field name="signoff_finance_officer_by"/>
+                                </group>
+                                <group string="8. Finance Manager">
+                                    <field name="signoff_finance_manager_signature" widget="signature"/>
+                                    <field name="signoff_finance_manager_date"/>
+                                    <field name="signoff_finance_manager_by"/>
+                                </group>
+                                <group string="9. HR Manager">
+                                    <field name="signoff_hr_manager_signature" widget="signature"/>
+                                    <field name="signoff_hr_manager_date"/>
+                                    <field name="signoff_hr_manager_by"/>
+                                </group>
+                            </group>
                         </page>
 
                     </notebook>
@@ -368,15 +531,12 @@
         <field name="view_mode">list,form</field>
         <field name="search_view_id" ref="view_hr_offboarding_search"/>
         <field name="context">{'search_default_in_progress': 1}</field>
-        <field name="help" type="html">
-            <p class="o_view_nocontent_smiling_face">
-                No offboarding records yet.
-            </p>
-            <p>
-                Use <strong>Initiate Offboarding</strong> from an employee's record
-                to start the exit workflow.
-            </p>
-        </field>
+    </record>
+
+    <record id="action_hr_settlement_summary" model="ir.actions.act_window">
+        <field name="name">Final Settlement Summaries</field>
+        <field name="res_model">hr.offboarding.settlement.summary</field>
+        <field name="view_mode">list,form</field>
     </record>
 
 </odoo>

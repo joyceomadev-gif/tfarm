@@ -20,6 +20,7 @@ class HrEmployeeGuarantor(models.Model):
     alt_phone = fields.Char(string='Alternative Phone Number')
     email = fields.Char(string='Email Address')
     relationship = fields.Char(string='Relationship with Employee', required=True)
+    signature = fields.Binary(string='Guarantor Signature')
     signature_date = fields.Date(string='Date Signed')
     guarantor_form_attachment = fields.Many2many(
         'ir.attachment',

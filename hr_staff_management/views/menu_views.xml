@@ -26,4 +26,48 @@
               action="action_hr_dept_clearance"
               sequence="20"/>
 
+    <menuitem id="menu_hr_settlement_summaries"
+              name="Final Settlement Summaries"
+              parent="menu_hr_staff_offboarding"
+              action="action_hr_settlement_summary"
+              groups="hr_staff_management.group_hr_finance_officer,hr.group_hr_manager"
+              sequence="30"/>
+
+    <!-- Configuration submenu -->
+    <menuitem id="menu_hr_staff_config"
+              name="Configuration"
+              parent="menu_hr_staff_management_root"
+              sequence="90"
+              groups="hr.group_hr_manager"/>
+
+    <menuitem id="menu_hr_employee_grades"
+              name="Employee Grades"
+              parent="menu_hr_staff_config"
+              action="action_hr_employee_grade"
+              sequence="10"/>
+
+    <menuitem id="menu_hr_offboarding_dept_config"
+              name="Clearance Departments"
+              parent="menu_hr_staff_config"
+              action="action_hr_offboarding_dept_config"
+              sequence="20"/>
+
+    <menuitem id="menu_hr_offboarding_handover_config"
+              name="Handover Checklist Items"
+              parent="menu_hr_staff_config"
+              action="action_hr_offboarding_handover_config"
+              sequence="30"/>
+
+    <menuitem id="menu_hr_offboarding_asset_config"
+              name="Asset Types"
+              parent="menu_hr_staff_config"
+              action="action_hr_offboarding_asset_config"
+              sequence="40"/>
+
+    <menuitem id="menu_hr_offboarding_it_config"
+              name="IT Systems &amp; Access Types"
+              parent="menu_hr_staff_config"
+              action="action_hr_offboarding_it_config"
+              sequence="50"/>
+
 </odoo>

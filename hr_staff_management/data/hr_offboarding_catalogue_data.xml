@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+
+        <!-- Clearance Departments (OFF-08) -->
+        <record id="dept_config_hr" model="hr.offboarding.dept.config">
+            <field name="name">Human Resources</field>
+            <field name="sequence">10</field>
+            <field name="clearance_areas">Leave reconciliation, ID card return, staff files, benefits termination</field>
+        </record>
+        <record id="dept_config_finance" model="hr.offboarding.dept.config">
+            <field name="name">Finance / Accounts</field>
+            <field name="sequence">20</field>
+            <field name="clearance_areas">Outstanding advances, loans, petty cash, imprest retirement, final deductions</field>
+        </record>
+        <record id="dept_config_it" model="hr.offboarding.dept.config">
+            <field name="name">IT</field>
+            <field name="sequence">30</field>
+            <field name="clearance_areas">Email accounts, ERP login, VPN, shared files, passwords revocation</field>
+        </record>
+        <record id="dept_config_admin" model="hr.offboarding.dept.config">
+            <field name="name">Administration</field>
+            <field name="sequence">40</field>
+            <field name="clearance_areas">Office keys, parking pass, access cards, stationery</field>
+        </record>
+        <record id="dept_config_asset" model="hr.offboarding.dept.config">
+            <field name="name">Asset Management / Stores</field>
+            <field name="sequence">50</field>
+            <field name="clearance_areas">Company laptops, mobile phones, equipment, tools, uniforms, PPE</field>
+        </record>
+        <record id="dept_config_emp_dept" model="hr.offboarding.dept.config">
+            <field name="name">Employee's Department</field>
+            <field name="sequence">60</field>
+            <field name="clearance_areas">Handover report, project files, client/supplier contacts, working documents</field>
+        </record>
+        <record id="dept_config_security" model="hr.offboarding.dept.config">
+            <field name="name">Security</field>
+            <field name="sequence">70</field>
+            <field name="clearance_areas">Facility access de-registration, vehicle gate pass revocation</field>
+        </record>
+        <record id="dept_config_procurement" model="hr.offboarding.dept.config">
+            <field name="name">Procurement</field>
+            <field name="sequence">80</field>
+            <field name="clearance_areas">Pending purchase orders, vendor communications, commitments</field>
+        </record>
+
+        <!-- Handover Items (OFF-05, OFF-08: 10 items including Handover Report) -->
+        <record id="handover_cfg_duties" model="hr.offboarding.handover.item.config">
+            <field name="name">Outstanding Duties &amp; Daily Responsibilities</field>
+            <field name="item_type">duties</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="handover_cfg_projects" model="hr.offboarding.handover.item.config">
+            <field name="name">Ongoing Projects &amp; Initiatives</field>
+            <field name="item_type">projects</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="handover_cfg_tasks" model="hr.offboarding.handover.item.config">
+            <field name="name">Pending Tasks &amp; Operational Deliverables</field>
+            <field name="item_type">tasks</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="handover_cfg_relationships" model="hr.offboarding.handover.item.config">
+            <field name="name">Key Customer &amp; Supplier Relationships</field>
+            <field name="item_type">relationships</field>
+            <field name="sequence">40</field>
+        </record>
+        <record id="handover_cfg_files" model="hr.offboarding.handover.item.config">
+            <field name="name">Official Files &amp; Working Documents</field>
+            <field name="item_type">files</field>
+            <field name="sequence">50</field>
+        </record>
+        <record id="handover_cfg_credentials" model="hr.offboarding.handover.item.config">
+            <field name="name">System Passwords &amp; Administrative Credentials</field>
+            <field name="item_type">credentials</field>
+            <field name="sequence">60</field>
+        </record>
+        <record id="handover_cfg_knowledge" model="hr.offboarding.handover.item.config">
+            <field name="name">Critical Knowledge Transfer &amp; Standard Operating Procedures</field>
+            <field name="item_type">knowledge</field>
+            <field name="sequence">70</field>
+        </record>
+        <record id="handover_cfg_keys" model="hr.offboarding.handover.item.config">
+            <field name="name">Office Keys, Cabinet Keys &amp; Physical Access</field>
+            <field name="item_type">keys</field>
+            <field name="sequence">80</field>
+        </record>
+        <record id="handover_cfg_report" model="hr.offboarding.handover.item.config">
+            <field name="name">Comprehensive Handover Report / Briefing Note</field>
+            <field name="item_type">handover_report</field>
+            <field name="sequence">90</field>
+        </record>
+        <record id="handover_cfg_other" model="hr.offboarding.handover.item.config">
+            <field name="name">Other Specific Duties or Assigned Tasks</field>
+            <field name="item_type">other</field>
+            <field name="sequence">100</field>
+        </record>
+
+        <!-- Asset Types (OFF-06, OFF-08) -->
+        <record id="asset_cfg_laptop" model="hr.offboarding.asset.type.config">
+            <field name="name">Laptop / Desktop Computer &amp; Charger</field>
+            <field name="code">laptop</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="asset_cfg_phone" model="hr.offboarding.asset.type.config">
+            <field name="name">Company Mobile Phone &amp; Official SIM Card</field>
+            <field name="code">phone</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="asset_cfg_id" model="hr.offboarding.asset.type.config">
+            <field name="name">Staff Identification Card &amp; Access Cards</field>
+            <field name="code">id_card</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="asset_cfg_vehicle" model="hr.offboarding.asset.type.config">
+            <field name="name">Company Vehicle, Keys &amp; Registration Documents</field>
+            <field name="code">vehicle</field>
+            <field name="sequence">40</field>
+        </record>
+        <record id="asset_cfg_uniform" model="hr.offboarding.asset.type.config">
+            <field name="name">Uniforms, PPE &amp; Safety Gear</field>
+            <field name="code">uniform</field>
+            <field name="sequence">50</field>
+        </record>
+        <record id="asset_cfg_tools" model="hr.offboarding.asset.type.config">
+            <field name="name">Farm / Operational Tools &amp; Equipment</field>
+            <field name="code">tools</field>
+            <field name="sequence">60</field>
+        </record>
+
+        <!-- IT Systems (OFF-07, OFF-08) -->
+        <record id="it_cfg_email" model="hr.offboarding.it.system.config">
+            <field name="name">Official Google Workspace / Email Account</field>
+            <field name="access_type">email</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="it_cfg_erp" model="hr.offboarding.it.system.config">
+            <field name="name">ERP / Odoo System Account</field>
+            <field name="access_type">erp</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="it_cfg_vpn" model="hr.offboarding.it.system.config">
+            <field name="name">VPN &amp; Remote Access Accounts</field>
+            <field name="access_type">vpn</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="it_cfg_biometric" model="hr.offboarding.it.system.config">
+            <field name="name">Biometric Time &amp; Attendance Access</field>
+            <field name="access_type">biometric</field>
+            <field name="sequence">40</field>
+        </record>
+        <record id="it_cfg_cloud" model="hr.offboarding.it.system.config">
+            <field name="name">Cloud Storage &amp; Shared Repository Access</field>
+            <field name="access_type">cloud</field>
+            <field name="sequence">50</field>
+        </record>
+
+    </data>
+</odoo>

@@ -17,9 +17,16 @@
                 <field name="date_assigned"/>
                 <field name="date_cleared"/>
                 <field name="dept_head_approved"/>
-                <button name="action_clear" string="Clear" type="object" class="btn-success btn-sm"/>
-                <button name="action_not_applicable" string="N/A" type="object" class="btn-secondary btn-sm"/>
-                <button name="action_mark_exception" string="Exception" type="object" class="btn-warning btn-sm"/>
+                <field name="deadline_date"/>
+                <field name="is_overdue" widget="boolean_toggle"/>
+                <button name="action_clear" string="Clear" type="object" class="btn-success btn-sm"
+                        invisible="clearance_status in ['cleared', 'not_applicable']"/>
+                <button name="action_not_applicable" string="N/A" type="object" class="btn-secondary btn-sm"
+                        invisible="clearance_status in ['cleared', 'not_applicable']"/>
+                <button name="action_approve_head" string="Head Approve" type="object" class="btn-primary btn-sm"
+                        invisible="dept_head_approved or clearance_status not in ['cleared', 'not_applicable']"/>
+                <button name="action_mark_exception" string="Exception" type="object" class="btn-warning btn-sm"
+                        invisible="clearance_status in ['cleared', 'exception']"/>
             </list>
         </field>
     </record>
@@ -32,6 +39,8 @@
                 <header>
                     <button name="action_clear" string="Mark Cleared" type="object" class="btn-success"
                             invisible="clearance_status in ['cleared', 'not_applicable']"/>
+                    <button name="action_approve_head" string="Approve (Dept Head)" type="object" class="btn-primary"
+                            invisible="dept_head_approved or clearance_status not in ['cleared', 'not_applicable']"/>
                     <button name="action_not_applicable" string="Mark Not Applicable" type="object" class="btn-secondary"
                             invisible="clearance_status == 'not_applicable'"/>
                     <button name="action_mark_exception" string="Raise Exception" type="object" class="btn-warning"
@@ -41,17 +50,23 @@
                 </header>
                 <sheet>
                     <group>
-                        <group>
+                        <group string="Officer Clearance">
                             <field name="offboarding_id"/>
                             <field name="department_name"/>
                             <field name="responsible_officer_id"/>
+                            <field name="responsible_group_id"/>
                             <field name="date_assigned"/>
+                            <field name="deadline_date"/>
+                            <field name="is_overdue"/>
                             <field name="date_cleared"/>
+                            <field name="officer_signature" widget="signature"/>
                         </group>
-                        <group>
+                        <group string="Department Head Sign-Off">
                             <field name="dept_head_id"/>
+                            <field name="dept_head_group_id"/>
                             <field name="dept_head_approved"/>
                             <field name="dept_head_approval_date"/>
+                            <field name="dept_head_signature" widget="signature"/>
                         </group>
                     </group>
                     <group>

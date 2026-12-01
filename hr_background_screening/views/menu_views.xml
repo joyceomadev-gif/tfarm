@@ -32,4 +32,11 @@
               action="action_hr_screening_template"
               sequence="10"/>
 
+    <menuitem id="menu_hr_screening_role_assignment"
+              name="Screening Role Assignments"
+              parent="menu_hr_screening_configuration"
+              action="action_hr_screening_role_assignment"
+              sequence="20"
+              groups="hr.group_hr_manager"/>
+
 </odoo>

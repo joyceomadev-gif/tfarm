@@ -1,44 +1,41 @@
 {
     'name': 'HR Background Screening and Due Diligence',
-    'version': '1.0.0',
+    'version': '19.0.1.1.0',
     'category': 'Human Resources',
     'summary': 'Standalone Employee Background Check, Source Document Verification & Due Diligence Register',
     'description': """
-        HR Background Screening and Due Diligence — Phase 3 of Taghini / ZGIL HR Extension.
+HR Background Screening: employee checks, document verification, due diligence.
 
-        Confidentiality & Access Control:
-        ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-        - Strict standalone module with dedicated security roles:
-          * Designated HR Screening Officer
-          * Managing Director (MD)
-        - Completely isolated from standard HR users and employees.
-        - Full audit trail on all checks and source document validations.
+Confidentiality and access control
+- Dedicated roles: Authorized Screening Officer and Managing Director.
+- Access is granted and withdrawn through a role-assignment record.
+- Isolated from standard HR users and employees.
+- Full audit trail on every check and source document validation.
 
-        Key Features (15 Categories):
-        ━━━━━━━━━━━━━━━━━━━━━━━━━━━
-        1.  Identity and Personal Information Verification (NIN, Passport, etc.)
-        2.  Guarantor and Reference Verification
-        3.  Employment History Verification
-        4.  Educational Qualification Verification
-        5.  Professional Qualification and Licensing Verification
-        6.  Character and Security Verification (Police character, etc.)
-        7.  Financial Integrity and Credit Verification
-        8.  Corporate Directorship and Conflict-of-Interest Verification (CAC, etc.)
-        9.  Regulatory, Sanctions and Watchlist Screening (PEP, sanctions)
-        10. Digital Footprint and Social Media Verification
-        11. Medical, Health and Fitness Verification (Role-dependent)
-        12. Substance and Drug Screening
-        13. Legal and Litigation Verification
-        14. Psychometric and Competency Assessment
-        15. Source Document Verification Register & Document Submission Summary
+Screening categories
+- Identity and personal information.
+- Guarantor and reference.
+- Employment history.
+- Educational qualifications.
+- Professional qualifications and licensing.
+- Character and security.
+- Financial integrity and credit.
+- Corporate directorship and conflict of interest.
+- Regulatory, sanctions and watchlist.
+- Digital footprint and social media.
+- Medical, health and fitness where the role requires it.
+- Substance and drug screening where the role requires it.
+- Legal and litigation.
+- Psychometric and competency.
+- Source document verification register and document summary.
 
-        Design Controls:
-        ━━━━━━━━━━━━━━━━
-        - Role-dependent check templates (by department/job position).
-        - Separation of document submission vs document verification.
-        - Independent verification statuses: Not Submitted, Submitted, Pending,
-          Verified, Discrepancy Identified, Rejected, Not Applicable, Approved/Closed.
-    """,
+Design controls
+- Check templates selected by job, department and employment type.
+- Baseline template excludes medical and drug screening.
+- Sensitive categories need consent, lawful basis and justification.
+- Document submission is separate from document verification.
+- Periodic re-screening with a next-review date and linked case.
+""",
     'author': 'Taghini / ZGIL',
     'depends': ['base', 'hr', 'mail', 'hr_staff_management'],
     'data': [
@@ -48,8 +45,11 @@
 
         # Data & Sequences
         'data/ir_sequence_data.xml',
+        'data/ir_cron_data.xml',
+        'data/hr_screening_template_data.xml',
 
         # Views
+        'views/hr_screening_role_assignment_views.xml',
         'views/hr_screening_check_views.xml',
         'views/hr_screening_template_views.xml',
         'views/hr_screening_case_views.xml',

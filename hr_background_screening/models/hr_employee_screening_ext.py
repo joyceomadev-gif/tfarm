@@ -1,4 +1,6 @@
-from odoo import models, fields
+from odoo import models, fields, api
+
+from .hr_screening_case import CASE_STATUSES
 
 
 class HrEmployeeScreeningExt(models.Model):
@@ -12,8 +14,27 @@ class HrEmployeeScreeningExt(models.Model):
         'hr.screening.case', 'employee_id', string='Screening Cases')
     screening_case_count = fields.Integer(
         string='Screening Count', compute='_compute_screening_count')
+    screening_completed = fields.Boolean(
+        string='Background Screening Completed',
+        compute='_compute_screening_completed',
+        store=True,
+        help='Indicates whether employee background screening has been completed and cleared.')
     latest_screening_status = fields.Selection(
-        related='screening_case_ids.state', string='Screening Status', readonly=True)
+        CASE_STATUSES, string='Screening Status',
+        compute='_compute_latest_screening_status')
+
+    @api.depends('screening_case_ids.state')
+    def _compute_screening_completed(self):
+        for emp in self:
+            emp.screening_completed = any(
+                c.state in ('cleared', 'closed') for c in emp.screening_case_ids
+            )
+
+    @api.depends('screening_case_ids.state')
+    def _compute_latest_screening_status(self):
+        for emp in self:
+            latest = emp.screening_case_ids.sorted('create_date', reverse=True)[:1]
+            emp.latest_screening_status = latest.state if latest else False
 
     def _compute_screening_count(self):
         for emp in self:

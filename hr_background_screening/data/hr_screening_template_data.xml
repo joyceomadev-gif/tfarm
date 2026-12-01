@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+
+        <!-- 1. Driver & Logistics Template -->
+        <record id="template_driver" model="hr.screening.template">
+            <field name="name">Driver &amp; Logistics Screening Profile</field>
+            <field name="role_category">driver</field>
+            <field name="description">Mandatory screening profile for drivers, fleet operators, and logistics personnel.</field>
+            <field name="is_baseline" eval="False"/>
+        </record>
+
+        <record id="line_driver_nin" model="hr.screening.template.line">
+            <field name="template_id" ref="template_driver"/>
+            <field name="sequence">10</field>
+            <field name="category">identity</field>
+            <field name="verification_item">National Identity Number (NIN) Verification</field>
+            <field name="is_mandatory" eval="True"/>
+            <field name="default_verification_method">online</field>
+        </record>
+        <record id="line_driver_license" model="hr.screening.template.line">
+            <field name="template_id" ref="template_driver"/>
+            <field name="sequence">20</field>
+            <field name="category">professional_license</field>
+            <field name="verification_item">Valid Driver's Licence Verification (FRSC)</field>
+            <field name="is_mandatory" eval="True"/>
+            <field name="default_verification_method">online</field>
+        </record>
+        <record id="line_driver_traffic" model="hr.screening.template.line">
+            <field name="template_id" ref="template_driver"/>
+            <field name="sequence">30</field>
+            <field name="category">character_security</field>
+            <field name="verification_item">Traffic Violations &amp; Police Character Check</field>
+            <field name="is_mandatory" eval="True"/>
+            <field name="default_verification_method">written</field>
+        </record>
+        <record id="line_driver_fitness" model="hr.screening.template.line">
+            <field name="template_id" ref="template_driver"/>
+            <field name="sequence">40</field>
+            <field name="category">medical_fitness</field>
+            <field name="verification_item">Driver Medical &amp; Visual Acuity Fitness Test</field>
+            <field name="is_mandatory" eval="True"/>
+            <field name="default_verification_method">physical</field>
+        </record>
+        <record id="line_driver_drug" model="hr.screening.template.line">
+            <field name="template_id" ref="template_driver"/>
+            <field name="sequence">50</field>
+            <field name="category">substance_drug</field>
+            <field name="verification_item">Substance and Drug Screening Panel</field>
+            <field name="is_mandatory" eval="True"/>
+            <field name="default_verification_method">physical</field>
+        </record>
+        <record id="line_driver_guarantor" model="hr.screening.template.line">
+            <field name="template_id" ref="template_driver"/>
+            <field name="sequence">60</field>
+            <field name="category">guarantor_reference</field>
+            <field name="verification_item">Guarantor &amp; Residential Verification</field>
+            <field name="is_mandatory" eval="True"/>
+            <field name="default_verification_method">physical</field>
+        </record>
+        <record id="line_driver_source" model="hr.screening.template.line">
+            <field name="template_id" ref="template_driver"/>
+            <field name="sequence">70</field>
+            <field name="category">source_register</field>
+            <field name="verification_item">Driver Source Document Register</field>
+            <field name="is_mandatory" eval="True"/>
+            <field name="default_verification_method">physical</field>
+        </record>
+
+        <!-- 2. Food Handler / Processing Template -->
+        <record id="template_food_handler" model="hr.screening.template">
+            <field name="name">Food Handler &amp; Processing Screening Profile</field>
+            <field name="role_category">food_handler</field>
+            <field name="description">Mandatory screening profile for slaughter, processing, canteen and food handling staff.</field>
+            <field name="is_baseline" eval="False"/>
+        </record>
+
+        <record id="line_food_nin" model="hr.screening.template.line">
+            <field name="template_id" ref="template_food_handler"/>
+            <field name="sequence">10</field>
+            <field name="category">identity</field>
+            <field name="verification_item">National Identity Number (NIN) Verification</field>
+            <field name="is_mandatory" eval="True"/>
+            <field name="default_verification_method">online</field>
+        </record>
+        <record id="line_food_fitness" model="hr.screening.template.line">
+            <field name="template_id" ref="template_food_handler"/>
+            <field name="sequence">20</field>
+            <field name="category">medical_fitness</field>
+            <field name="verification_item">Food Handler Medical Fitness (Typhoid &amp; Enteric Screening)</field>
+            <field name="is_mandatory" eval="True"/>
+            <field name="default_verification_method">physical</field>
+        </record>
+        <record id="line_food_guarantor" model="hr.screening.template.line">
+            <field name="template_id" ref="template_food_handler"/>
+            <field name="sequence">30</field>
+            <field name="category">guarantor_reference</field>
+            <field name="verification_item">Guarantor Verification</field>
+            <field name="is_mandatory" eval="True"/>
+            <field name="default_verification_method">physical</field>
+        </record>
+        <record id="line_food_source" model="hr.screening.template.line">
+            <field name="template_id" ref="template_food_handler"/>
+            <field name="sequence">40</field>
+            <field name="category">source_register</field>
+            <field name="verification_item">Food Handler Source Document Register</field>
+            <field name="is_mandatory" eval="True"/>
+            <field name="default_verification_method">physical</field>
+        </record>
+
+        <!-- 3. Baseline General Screening Profile (NO medical, NO drug) -->
+        <record id="template_baseline" model="hr.screening.template">
+            <field name="name">Baseline General Screening Profile</field>
+            <field name="role_category">general</field>
+            <field name="is_baseline" eval="True"/>
+            <field name="description">Baseline screening for general roles without medical and drug screening.</field>
+        </record>
+
+        <record id="line_base_nin" model="hr.screening.template.line">
+            <field name="template_id" ref="template_baseline"/>
+            <field name="sequence">10</field>
+            <field name="category">identity</field>
+            <field name="verification_item">National Identity Number (NIN) Verification</field>
+            <field name="is_mandatory" eval="True"/>
+            <field name="default_verification_method">online</field>
+        </record>
+        <record id="line_base_guarantor" model="hr.screening.template.line">
+            <field name="template_id" ref="template_baseline"/>
+            <field name="sequence">20</field>
+            <field name="category">guarantor_reference</field>
+            <field name="verification_item">Guarantor &amp; Professional Reference Verification</field>
+            <field name="is_mandatory" eval="True"/>
+            <field name="default_verification_method">written</field>
+        </record>
+        <record id="line_base_employment" model="hr.screening.template.line">
+            <field name="template_id" ref="template_baseline"/>
+            <field name="sequence">30</field>
+            <field name="category">employment_history</field>
+            <field name="verification_item">Previous Employment History Verification</field>
+            <field name="is_mandatory" eval="True"/>
+            <field name="default_verification_method">written</field>
+        </record>
+        <record id="line_base_education" model="hr.screening.template.line">
+            <field name="template_id" ref="template_baseline"/>
+            <field name="sequence">40</field>
+            <field name="category">education</field>
+            <field name="verification_item">Educational Qualifications Verification</field>
+            <field name="is_mandatory" eval="True"/>
+            <field name="default_verification_method">online</field>
+        </record>
+        <record id="line_base_character" model="hr.screening.template.line">
+            <field name="template_id" ref="template_baseline"/>
+            <field name="sequence">50</field>
+            <field name="category">character_security</field>
+            <field name="verification_item">Character and Security Check</field>
+            <field name="is_mandatory" eval="True"/>
+            <field name="default_verification_method">written</field>
+        </record>
+        <record id="line_base_sanctions" model="hr.screening.template.line">
+            <field name="template_id" ref="template_baseline"/>
+            <field name="sequence">60</field>
+            <field name="category">regulatory_sanctions</field>
+            <field name="verification_item">Regulatory, Sanctions &amp; Watchlist Screening</field>
+            <field name="is_mandatory" eval="True"/>
+            <field name="default_verification_method">online</field>
+        </record>
+        <record id="line_base_source" model="hr.screening.template.line">
+            <field name="template_id" ref="template_baseline"/>
+            <field name="sequence">70</field>
+            <field name="category">source_register</field>
+            <field name="verification_item">Source Document Received Register</field>
+            <field name="is_mandatory" eval="True"/>
+            <field name="default_verification_method">physical</field>
+        </record>
+
+    </data>
+</odoo>

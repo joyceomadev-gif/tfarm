@@ -1,4 +1,5 @@
-from odoo import models, fields
+from odoo import models, fields, api
+from odoo.exceptions import ValidationError
 
 
 class HrEmployeeWorkExperience(models.Model):
@@ -15,3 +16,9 @@ class HrEmployeeWorkExperience(models.Model):
     date_from = fields.Date(string='From')
     date_to = fields.Date(string='To')
     reason_for_leaving = fields.Char(string='Reason for Leaving')
+
+    @api.constrains('date_from', 'date_to')
+    def _check_dates(self):
+        for rec in self:
+            if rec.date_from and rec.date_to and rec.date_from > rec.date_to:
+                raise ValidationError("Work Experience Start Date ('From') must be prior to or equal to End Date ('To').")

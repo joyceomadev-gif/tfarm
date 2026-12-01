@@ -7,3 +7,6 @@ access_hr_screening_template_officer,hr.screening.template (officer),model_hr_sc
 access_hr_screening_template_md,hr.screening.template (md),model_hr_screening_template,group_screening_md,1,1,1,1
 access_hr_screening_template_line_officer,hr.screening.template.line (officer),model_hr_screening_template_line,group_screening_officer,1,1,1,0
 access_hr_screening_template_line_md,hr.screening.template.line (md),model_hr_screening_template_line,group_screening_md,1,1,1,1
+access_hr_screening_role_assignment_manager,hr.screening.role.assignment (manager),model_hr_screening_role_assignment,hr.group_hr_manager,1,1,1,1
+access_hr_screening_role_assignment_officer,hr.screening.role.assignment (officer),model_hr_screening_role_assignment,group_screening_officer,1,0,0,0
+access_hr_screening_role_assignment_md,hr.screening.role.assignment (md),model_hr_screening_role_assignment,group_screening_md,1,1,1,1

@@ -108,13 +108,10 @@ class BehaviouralEvaluation(models.Model):
         help='Whether this evaluation should be kept anonymous from the employee'
     )
 
-    _sql_constraints = [
-        (
-            'unique_evaluator_per_goal',
-            'UNIQUE(cycle_id, goal_id, evaluator_id)',
-            'Each evaluator can only evaluate an employee once per cycle.'
-        )
-    ]
+    _unique_evaluator_per_goal = models.Constraint(
+        'UNIQUE(cycle_id, goal_id, evaluator_id)',
+        'Each evaluator can only evaluate an employee once per cycle.',
+    )
 
     @api.constrains(
         'teamwork_score', 'communication_score', 'leadership_score',

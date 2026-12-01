@@ -31,6 +31,22 @@ class HrScreeningTemplate(models.Model):
     name = fields.Char(string='Template Name', required=True)
     department_id = fields.Many2one('hr.department', string='Department')
     job_id = fields.Many2one('hr.job', string='Job Position')
+    employment_type = fields.Selection([
+        ('permanent', 'Permanent'),
+        ('contract', 'Contract'),
+        ('probation', 'Probation'),
+        ('intern', 'Intern'),
+        ('part_time', 'Part Time'),
+        ('casual', 'Casual'),
+        ('temporary', 'Temporary'),
+    ], string='Employment Type')
+    role_category = fields.Selection([
+        ('driver', 'Driver / Logistics'),
+        ('food_handler', 'Food Handler / Catering / Processing'),
+        ('finance', 'Finance / Cash Handling'),
+        ('general', 'General / Standard Role'),
+    ], string='Role Category')
+    is_baseline = fields.Boolean(string='Is Baseline Template', default=False)
     description = fields.Text(string='Description / Applicability Criteria')
     active = fields.Boolean(default=True)
 

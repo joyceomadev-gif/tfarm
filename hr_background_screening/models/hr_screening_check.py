@@ -19,6 +19,14 @@ CHECK_CATEGORIES = [
     ('source_register', '15. Source Document Verification Register'),
 ]
 
+SENSITIVE_CATEGORIES = [
+    'medical_fitness',
+    'financial_credit',
+    'character_security',
+    'substance_drug',
+    'digital_footprint',
+]
+
 VERIFICATION_STATUSES = [
     ('not_submitted', 'Not Submitted'),
     ('submitted', 'Submitted'),
@@ -97,6 +105,25 @@ class HrScreeningCheck(models.Model):
         'res.users', string='Reviewer / Approving Officer')
     approval_date = fields.Date(string='Approval Date')
 
+    # BGC-08: Sensitive Checks Consent & Justification
+    consent_obtained = fields.Boolean(
+        string='Consent Obtained', default=False)
+    consent_date = fields.Date(string='Consent Date')
+    consent_document_ids = fields.Many2many(
+        'ir.attachment',
+        'hr_screening_consent_attachment_rel',
+        'check_id', 'attachment_id',
+        string='Signed Consent Document')
+    lawful_basis = fields.Selection([
+        ('consent', 'Explicit Data Subject Consent'),
+        ('legal_obligation', 'Legal / Regulatory Obligation'),
+        ('employment_contract', 'Employment Contract / Pre-contractual'),
+        ('legitimate_interest', 'Legitimate Business Interest'),
+    ], string='Lawful Basis / Purpose', default='consent')
+    proportionality_justification = fields.Text(
+        string='Proportionality Justification',
+        help='Justification why this sensitive check is necessary and proportionate to the role.')
+
     def action_mark_submitted(self):
         for rec in self:
             rec.status = 'submitted'
@@ -104,6 +131,10 @@ class HrScreeningCheck(models.Model):
 
     def action_start_verification(self):
         for rec in self:
+            if rec.category in SENSITIVE_CATEGORIES and not rec.consent_obtained:
+                raise ValidationError(
+                    f"Consent is required before starting verification for sensitive category '{dict(CHECK_CATEGORIES).get(rec.category)}'. "
+                    "Please record employee consent, consent date, and proportionality justification.")
             rec.status = 'pending'
             if not rec.verification_officer_id:
                 rec.verification_officer_id = self.env.user

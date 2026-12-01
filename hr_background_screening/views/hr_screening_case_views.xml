@@ -28,16 +28,15 @@
                             class="btn-secondary"
                             groups="hr_background_screening.group_screening_md"
                             invisible="state != 'cleared'"/>
+                    <button name="action_rescreen" string="Re-screen" type="object"
+                            class="btn-info"
+                            invisible="state not in ['cleared', 'closed', 'failed']"/>
                     <field name="state" widget="statusbar"
                            statusbar_visible="draft,in_progress,review_pending,cleared,closed"/>
                 </header>
                 <sheet>
                     <div class="oe_title">
                         <h1><field name="reference" readonly="1"/></h1>
-                    </div>
-
-                    <div class="alert alert-info" role="alert">
-                        <strong>Confidentiality Notice:</strong> Background checks, medical fitness, credit and security investigations are strictly restricted to the Designated HR Screening Appointee and Managing Director.
                     </div>
 
                     <group string="Employee Information">
@@ -55,6 +54,9 @@
                             <field name="date_assigned"/>
                             <field name="start_date"/>
                             <field name="completion_date"/>
+                            <field name="next_review_date"/>
+                            <field name="previous_case_id" invisible="not previous_case_id"/>
+                            <field name="onboarding_context"/>
                         </group>
                     </group>
 
@@ -110,9 +112,6 @@
 
                         <!-- Tab 2: Document Submission Summary Checklist -->
                         <page string="Submission &amp; Verification Summary" name="summary">
-                            <div class="alert alert-secondary" role="alert">
-                                <strong>Control Principle:</strong> Document submission and document verification are strictly separate. Receiving a certificate does not confirm its authenticity.
-                            </div>
                             <field name="check_ids" readonly="1">
                                 <list>
                                     <field name="verification_item" string="Item / Document"/>
@@ -222,6 +221,12 @@
                         groups="hr_background_screening.group_screening_officer">
                     <field name="screening_case_count" string="Screening" widget="statinfo"/>
                 </button>
+            </xpath>
+            <!-- Onboarding approvers see only the completion flag, never outcomes -->
+            <xpath expr="//page[@name='onboarding']" position="inside">
+                <group string="Background Screening">
+                    <field name="screening_completed" string="Screening Completed"/>
+                </group>
             </xpath>
         </field>
     </record>

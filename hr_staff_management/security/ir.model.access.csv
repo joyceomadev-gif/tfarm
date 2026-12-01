@@ -1,4 +1,8 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_hr_employee_grade_all,hr.employee.grade (all),model_hr_employee_grade,base.group_user,1,0,0,0
+access_hr_employee_grade_manager,hr.employee.grade (manager),model_hr_employee_grade,hr.group_hr_manager,1,1,1,1
+access_hr_employee_appointment_user,hr.employee.appointment (user),model_hr_employee_appointment,hr.group_hr_user,1,0,0,0
+access_hr_employee_appointment_manager,hr.employee.appointment (manager),model_hr_employee_appointment,hr.group_hr_manager,1,1,1,1
 access_hr_employee_statutory_manager,hr.employee.statutory (manager),model_hr_employee_statutory,hr.group_hr_manager,1,1,1,1
 access_hr_employee_bank_manager,hr.employee.bank (manager),model_hr_employee_bank,hr.group_hr_manager,1,1,1,1
 access_hr_employee_education_user,hr.employee.education (user),model_hr_employee_education,hr.group_hr_user,1,1,1,1
@@ -7,18 +11,14 @@ access_hr_employee_professional_qual_user,hr.employee.professional.qual (user),m
 access_hr_employee_professional_qual_manager,hr.employee.professional.qual (manager),model_hr_employee_professional_qual,hr.group_hr_manager,1,1,1,1
 access_hr_employee_work_experience_user,hr.employee.work.experience (user),model_hr_employee_work_experience,hr.group_hr_user,1,1,1,1
 access_hr_employee_work_experience_manager,hr.employee.work.experience (manager),model_hr_employee_work_experience,hr.group_hr_manager,1,1,1,1
-access_hr_employee_kin_user,hr.employee.kin (user),model_hr_employee_kin,hr.group_hr_user,1,1,1,1
-access_hr_employee_kin_manager,hr.employee.kin (manager),model_hr_employee_kin,hr.group_hr_manager,1,1,1,1
-access_hr_employee_dependant_user,hr.employee.dependant (user),model_hr_employee_dependant,hr.group_hr_user,1,1,1,1
-access_hr_employee_dependant_manager,hr.employee.dependant (manager),model_hr_employee_dependant,hr.group_hr_manager,1,1,1,1
 access_hr_employee_emergency_user,hr.employee.emergency (user),model_hr_employee_emergency,hr.group_hr_user,1,1,1,1
 access_hr_employee_emergency_manager,hr.employee.emergency (manager),model_hr_employee_emergency,hr.group_hr_manager,1,1,1,1
-access_hr_employee_reference_user,hr.employee.reference (user),model_hr_employee_reference,hr.group_hr_user,1,1,1,1
-access_hr_employee_reference_manager,hr.employee.reference (manager),model_hr_employee_reference,hr.group_hr_manager,1,1,1,1
+access_hr_employee_kin_manager,hr.employee.kin (manager only),model_hr_employee_kin,hr.group_hr_manager,1,1,1,1
+access_hr_employee_dependant_manager,hr.employee.dependant (manager only),model_hr_employee_dependant,hr.group_hr_manager,1,1,1,1
+access_hr_employee_reference_manager,hr.employee.reference (manager only),model_hr_employee_reference,hr.group_hr_manager,1,1,1,1
 access_hr_employee_medical_manager,hr.employee.medical (manager only),model_hr_employee_medical,hr.group_hr_manager,1,1,1,1
-access_hr_employee_guarantor_user,hr.employee.guarantor (user),model_hr_employee_guarantor,hr.group_hr_user,1,1,1,1
-access_hr_employee_guarantor_manager,hr.employee.guarantor (manager),model_hr_employee_guarantor,hr.group_hr_manager,1,1,1,1
-access_hr_onboarding_document_user,hr.onboarding.document (user),model_hr_onboarding_document,hr.group_hr_user,1,1,1,1
+access_hr_employee_guarantor_manager,hr.employee.guarantor (manager only),model_hr_employee_guarantor,hr.group_hr_manager,1,1,1,1
+access_hr_onboarding_document_user,hr.onboarding.document (user readonly),model_hr_onboarding_document,hr.group_hr_user,1,0,0,0
 access_hr_onboarding_document_manager,hr.onboarding.document (manager),model_hr_onboarding_document,hr.group_hr_manager,1,1,1,1
 access_hr_offboarding_record_user,hr.offboarding.record (user),model_hr_offboarding_record,hr.group_hr_user,1,0,0,0
 access_hr_offboarding_record_manager,hr.offboarding.record (manager),model_hr_offboarding_record,hr.group_hr_manager,1,1,1,1
@@ -28,14 +28,29 @@ access_hr_offboarding_asset_user,hr.offboarding.asset (user),model_hr_offboardin
 access_hr_offboarding_asset_manager,hr.offboarding.asset (manager),model_hr_offboarding_asset,hr.group_hr_manager,1,1,1,1
 access_hr_offboarding_it_access_user,hr.offboarding.it.access (user),model_hr_offboarding_it_access,hr.group_hr_user,1,1,1,0
 access_hr_offboarding_it_access_manager,hr.offboarding.it.access (manager),model_hr_offboarding_it_access,hr.group_hr_manager,1,1,1,1
-access_hr_offboarding_dept_clearance_user,hr.offboarding.dept.clearance (user),model_hr_offboarding_dept_clearance,hr.group_hr_user,1,1,1,0
+access_hr_offboarding_dept_clearance_user,hr.offboarding.dept.clearance (user),model_hr_offboarding_dept_clearance,base.group_user,1,1,0,0
 access_hr_offboarding_dept_clearance_manager,hr.offboarding.dept.clearance (manager),model_hr_offboarding_dept_clearance,hr.group_hr_manager,1,1,1,1
 access_hr_offboarding_exit_interview_user,hr.offboarding.exit.interview (user),model_hr_offboarding_exit_interview,hr.group_hr_user,1,1,1,0
 access_hr_offboarding_exit_interview_manager,hr.offboarding.exit.interview (manager),model_hr_offboarding_exit_interview,hr.group_hr_manager,1,1,1,1
-access_hr_offboarding_settlement_user,hr.offboarding.settlement (user),model_hr_offboarding_settlement,hr.group_hr_user,1,0,0,0
-access_hr_offboarding_settlement_manager,hr.offboarding.settlement (manager),model_hr_offboarding_settlement,hr.group_hr_manager,1,1,1,1
-access_hr_offboarding_settlement_summary_manager,hr.offboarding.settlement.summary (manager),model_hr_offboarding_settlement_summary,hr.group_hr_manager,1,1,1,1
-access_hr_offboarding_exception_user,hr.offboarding.exception (user),model_hr_offboarding_exception,hr.group_hr_user,1,1,0,0
+access_hr_offboarding_settlement_finance_officer,hr.offboarding.settlement (finance officer),model_hr_offboarding_settlement,group_hr_finance_officer,1,1,1,0
+access_hr_offboarding_settlement_finance_manager,hr.offboarding.settlement (finance manager),model_hr_offboarding_settlement,group_hr_finance_manager,1,1,1,1
+access_hr_offboarding_settlement_manager,hr.offboarding.settlement (hr manager),model_hr_offboarding_settlement,hr.group_hr_manager,1,1,1,1
+access_hr_offboarding_settlement_summary_finance_officer,hr.offboarding.settlement.summary (finance officer),model_hr_offboarding_settlement_summary,group_hr_finance_officer,1,1,1,0
+access_hr_offboarding_settlement_summary_finance_manager,hr.offboarding.settlement.summary (finance manager),model_hr_offboarding_settlement_summary,group_hr_finance_manager,1,1,1,1
+access_hr_offboarding_settlement_summary_manager,hr.offboarding.settlement.summary (hr manager),model_hr_offboarding_settlement_summary,hr.group_hr_manager,1,1,1,1
+access_hr_offboarding_exception_user,hr.offboarding.exception (user),model_hr_offboarding_exception,hr.group_hr_user,1,1,1,0
 access_hr_offboarding_exception_manager,hr.offboarding.exception (manager),model_hr_offboarding_exception,hr.group_hr_manager,1,1,1,1
 access_hr_offboarding_exit_document_user,hr.offboarding.exit.document (user),model_hr_offboarding_exit_document,hr.group_hr_user,1,1,1,0
 access_hr_offboarding_exit_document_manager,hr.offboarding.exit.document (manager),model_hr_offboarding_exit_document,hr.group_hr_manager,1,1,1,1
+access_hr_staff_user_record,hr.offboarding.record (custom staff user),model_hr_offboarding_record,hr_staff_management.group_hr_staff_user,1,0,0,0
+access_hr_staff_manager_record,hr.offboarding.record (custom staff manager),model_hr_offboarding_record,hr_staff_management.group_hr_staff_manager,1,1,1,1
+access_hr_staff_user_appointment,hr.employee.appointment (custom staff user),model_hr_employee_appointment,hr_staff_management.group_hr_staff_user,1,0,0,0
+access_hr_staff_manager_appointment,hr.employee.appointment (custom staff manager),model_hr_employee_appointment,hr_staff_management.group_hr_staff_manager,1,1,1,1
+access_hr_offboarding_dept_config_user,hr.offboarding.dept.config (user),model_hr_offboarding_dept_config,hr.group_hr_user,1,0,0,0
+access_hr_offboarding_dept_config_manager,hr.offboarding.dept.config (manager),model_hr_offboarding_dept_config,hr.group_hr_manager,1,1,1,1
+access_hr_offboarding_handover_config_user,hr.offboarding.handover.item.config (user),model_hr_offboarding_handover_item_config,hr.group_hr_user,1,0,0,0
+access_hr_offboarding_handover_config_manager,hr.offboarding.handover.item.config (manager),model_hr_offboarding_handover_item_config,hr.group_hr_manager,1,1,1,1
+access_hr_offboarding_asset_config_user,hr.offboarding.asset.type.config (user),model_hr_offboarding_asset_type_config,hr.group_hr_user,1,0,0,0
+access_hr_offboarding_asset_config_manager,hr.offboarding.asset.type.config (manager),model_hr_offboarding_asset_type_config,hr.group_hr_manager,1,1,1,1
+access_hr_offboarding_it_config_user,hr.offboarding.it.system.config (user),model_hr_offboarding_it_system_config,hr.group_hr_user,1,0,0,0
+access_hr_offboarding_it_config_manager,hr.offboarding.it.system.config (manager),model_hr_offboarding_it_system_config,hr.group_hr_manager,1,1,1,1

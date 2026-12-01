@@ -1,4 +1,5 @@
-from odoo import models, fields
+from odoo import models, fields, api
+from odoo.exceptions import ValidationError
 
 
 class HrOffboardingItAccess(models.Model):
@@ -46,3 +47,31 @@ class HrOffboardingItAccess(models.Model):
         'hr_offboarding_it_attachment_rel',
         'it_id', 'attachment_id',
         string='IT Revocation Confirmation')
+
+    is_revoked_after_lwd = fields.Boolean(
+        string='Revoked After Last Working Day?',
+        compute='_compute_revoked_after_lwd',
+        store=True,
+    )
+    exception_reason = fields.Text(string='Late Revocation Exception Reason')
+    exception_approver_id = fields.Many2one('res.users', string='Exception Approver')
+
+    @api.depends('revocation_datetime', 'offboarding_id.last_working_day')
+    def _compute_revoked_after_lwd(self):
+        for rec in self:
+            if rec.revocation_datetime and rec.offboarding_id.last_working_day:
+                revocation_date = fields.Date.to_date(rec.revocation_datetime)
+                rec.is_revoked_after_lwd = revocation_date > rec.offboarding_id.last_working_day
+            else:
+                rec.is_revoked_after_lwd = False
+
+    @api.constrains('is_revoked_after_lwd', 'exception_reason', 'exception_approver_id', 'revocation_status')
+    def _check_late_revocation_exception(self):
+        for rec in self:
+            if rec.revocation_status == 'revoked' and rec.is_revoked_after_lwd:
+                if not rec.exception_reason or not rec.exception_approver_id:
+                    raise ValidationError(
+                        f"IT access revocation for '{rec.system_name}' occurred after the Last Working Day ({rec.offboarding_id.last_working_day}). "
+                        "An exception reason and exception approver are required for late revocation."
+                    )
+

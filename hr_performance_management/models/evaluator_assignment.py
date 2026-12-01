@@ -104,13 +104,10 @@ class EvaluatorAssignment(models.Model):
     
     notes = fields.Text(string='Notes', tracking=True)
 
-    _sql_constraints = [
-        (
-            'unique_assignment',
-            'UNIQUE(cycle_id, employee_id)',
-            'Each employee can only be assigned once per cycle.'
-        )
-    ]
+    _unique_assignment = models.Constraint(
+        'UNIQUE(cycle_id, employee_id)',
+        'Each employee can only be assigned once per cycle.',
+    )
 
     @api.constrains('line_manager_id', 'employee_id')
     def _check_evaluators(self):

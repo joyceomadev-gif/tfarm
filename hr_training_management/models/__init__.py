@@ -1,4 +1,5 @@
 from . import (
+    hr_training_budget,
     hr_training_nomination,
     hr_training_attendance,
     hr_training_validation,

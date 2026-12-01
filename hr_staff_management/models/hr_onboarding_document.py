@@ -1,4 +1,5 @@
-from odoo import models, fields
+from odoo import models, fields, api
+from odoo.exceptions import AccessError
 
 
 DOCUMENT_TYPES = [
@@ -54,9 +55,25 @@ class HrOnboardingDocument(models.Model):
         'doc_id', 'attachment_id',
         string='Attached Documents')
 
-    def name_get(self):
-        result = []
+    def _check_manager(self, action):
+        if self.env.su or self.env.user.has_group('hr.group_hr_manager'):
+            return
+        raise AccessError(
+            "Only HR Managers can %s onboarding document checklist items." % action)
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        self._check_manager('add')
+        return super().create(vals_list)
+
+    def write(self, vals):
+        self._check_manager('modify')
+        return super().write(vals)
+
+    def unlink(self):
+        self._check_manager('delete')
+        return super().unlink()
+
+    def _compute_display_name(self):
         for rec in self:
-            label = dict(DOCUMENT_TYPES).get(rec.document_type, rec.custom_description or '')
-            result.append((rec.id, label))
-        return result
+            rec.display_name = dict(DOCUMENT_TYPES).get(rec.document_type, rec.custom_description or 'Document')

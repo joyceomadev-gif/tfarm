@@ -1,38 +1,32 @@
 {
     'name': 'HR Training Management',
-    'version': '1.0.0',
+    'version': '19.0.1.1.0',
     'category': 'Human Resources',
     'summary': 'Training Nomination, Post-Training Evaluation & Performance Cycle Integration',
     'description': """
-        HR Training Management — Phase 2 of Taghini / ZGIL HR Extension.
+HR Training Management: training nomination lifecycle and appraisal links.
 
-        Full Training Lifecycle (Sections A–G):
-        ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-        Section A: Auto-retrieve employee information from HR record
-        Section B: Training nomination / request (supervisor or employee initiated)
-                   — Categories, objectives, provider, schedule, budget
-        Section C: Supervisor review and recommendation
-        Section D: HR and management approval (approved / rejected / deferred)
-        Section E: Training attendance and evidence submission
-                   — Certificates, attendance proof, training report
-        Section F: Supervisor post-training validation
-                   — Was knowledge applied? Did it improve performance?
-        Section G: Final HR training record (master history)
+Training lifecycle
+- Employee information retrieved from the HR record.
+- Nomination by supervisor or employee with category and objectives.
+- Provider, schedule and budget captured on the nomination.
+- Supervisor review and recommendation.
+- HR recommendation followed by management approval.
+- Approval bounded by the authorised department budget.
+- Attendance and evidence submission with the mandatory evidence set.
+- Supervisor post-training validation.
+- Final HR training record as the master history.
 
-        Three independent statuses (spec requirement):
-        ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-        1. Training Approved   — Management has authorised
-        2. Training Completed  — Employee submitted evidence
-        3. Training Validated  — Supervisor confirmed effectiveness
+Independent statuses
+- Training approved: management has authorised the training.
+- Training completed: the employee submitted attendance evidence.
+- Training validated: the supervisor confirmed effectiveness.
 
-        Performance Cycle Integration:
-        ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-        - Skills gaps from technical/behavioral evaluations trigger nominations
-        - Training history visible on Final Scorecard
-        - Cycle dashboard shows training completion rate
-        - Supervisor cannot ignore previously approved-but-unvalidated training
-          when writing the next appraisal
-    """,
+Performance cycle integration
+- A skills gap on a technical evaluation generates a draft nomination.
+- Training history is shown on the final scorecard.
+- Approved training must be validated or deferred before finalisation.
+""",
     'author': 'Taghini / ZGIL',
     'depends': ['base', 'hr', 'mail', 'hr_performance_management', 'hr_staff_management'],
     'data': [
@@ -40,10 +34,12 @@
         'security/hr_training_security.xml',
         'security/ir.model.access.csv',
 
-        # Sequences
+        # Sequences & Crons
         'data/ir_sequence_data.xml',
+        'data/ir_cron_data.xml',
 
         # Core training views
+        'views/hr_training_budget_views.xml',
         'views/hr_training_nomination_views.xml',
         'views/hr_training_record_views.xml',
 

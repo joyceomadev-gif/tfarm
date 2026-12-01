@@ -1,4 +1,5 @@
-from odoo import models, fields
+from odoo import models, fields, api
+from odoo.exceptions import ValidationError
 
 
 class HrEmployeeEducation(models.Model):
@@ -13,5 +14,11 @@ class HrEmployeeEducation(models.Model):
     institution = fields.Char(string='Institution Attended', required=True)
     qualification = fields.Char(string='Qualification Obtained', required=True)
     course = fields.Char(string='Course / Field of Study')
-    date_from = fields.Char(string='From (Year)')
-    date_to = fields.Char(string='To (Year)')
+    date_from = fields.Date(string='Start Date')
+    date_to = fields.Date(string='End Date')
+
+    @api.constrains('date_from', 'date_to')
+    def _check_dates(self):
+        for rec in self:
+            if rec.date_from and rec.date_to and rec.date_from > rec.date_to:
+                raise ValidationError("Education Start Date ('From') must be prior to or equal to End Date ('To').")

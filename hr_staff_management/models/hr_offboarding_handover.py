@@ -21,6 +21,7 @@ class HrOffboardingHandover(models.Model):
         ('credentials', 'Passwords / Credentials'),
         ('knowledge', 'Knowledge Transfer'),
         ('keys', 'Keys and Office Documents'),
+        ('handover_report', 'Handover Report / Briefing Note'),
         ('other', 'Other'),
     ], string='Type', default='other')
     status = fields.Selection([

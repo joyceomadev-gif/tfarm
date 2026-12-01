@@ -1,6 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
 
+    <!-- Filter and server action so HR can review unsplit employee names (PD-01) -->
+    <record id="view_hr_employee_search_staff_ext" model="ir.ui.view">
+        <field name="name">hr.employee.search.staff.ext</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <filter name="name_not_split" string="Name Not Split"
+                        domain="[('name', '!=', False), ('surname', '=', False), ('first_name', '=', False)]"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_server_split_names" model="ir.actions.server">
+        <field name="name">Split Employee Names</field>
+        <field name="model_id" ref="hr.model_hr_employee"/>
+        <field name="binding_model_id" ref="hr.model_hr_employee"/>
+        <field name="binding_view_types">list</field>
+        <field name="group_ids" eval="[(4, ref('hr.group_hr_manager'))]"/>
+        <field name="state">code</field>
+        <field name="code">records.action_split_name()</field>
+    </record>
+
     <!-- ═══════════════════════════════════════════════════════════════════
          EMPLOYEE FORM VIEW EXTENSION
          Adds tabbed personal data sections to the standard employee form.
@@ -23,12 +46,34 @@
                         type="object"
                         class="btn-secondary"
                         invisible="offboarding_count == 0"/>
+                <button name="action_start_onboarding"
+                        string="Start Onboarding"
+                        type="object"
+                        class="btn-primary"
+                        invisible="onboarding_status != 'draft'"/>
+                <button name="action_hr_officer_signoff"
+                        string="HR Officer Sign-Off"
+                        type="object"
+                        class="btn-info"
+                        groups="hr.group_hr_user"
+                        invisible="onboarding_status not in ['submitted']"/>
+                <button name="action_manager_signoff"
+                        string="Manager Sign-Off"
+                        type="object"
+                        class="btn-warning"
+                        groups="hr.group_hr_user"
+                        invisible="onboarding_status not in ['under_review']"/>
                 <button name="action_approve_onboarding"
                         string="Approve Onboarding"
                         type="object"
                         class="btn-success"
                         groups="hr.group_hr_manager"
-                        invisible="onboarding_status in ['approved']"/>
+                        invisible="onboarding_status in ['approved', 'draft']"/>
+                <button name="action_split_name"
+                        string="Split Full Name"
+                        type="object"
+                        class="btn-secondary"
+                        groups="hr.group_hr_user"/>
             </xpath>
 
             <!-- Smart button for offboarding count -->
@@ -54,6 +99,7 @@
                             <field name="other_names"/>
                             <field name="maiden_name"/>
                             <field name="marital_status"/>
+                            <field name="has_children"/>
                             <field name="number_of_children"/>
                             <field name="number_of_dependants"/>
                             <field name="height_cm"/>
@@ -87,9 +133,6 @@
                 <!-- ── Statutory IDs ── -->
                 <page string="Statutory IDs" name="statutory_ids"
                       groups="hr.group_hr_manager">
-                    <div class="alert alert-warning" role="alert">
-                        <strong>Restricted:</strong> Statutory identification numbers are sensitive. Access is limited to HR Managers. Fields are displayed masked.
-                    </div>
                     <field name="statutory_ids">
                         <list editable="bottom">
                             <field name="nin_masked" string="NIN" readonly="1"/>
@@ -273,9 +316,6 @@
 
                 <!-- ── Medical (HR Only) ── -->
                 <page string="Medical" name="medical" groups="hr.group_hr_manager">
-                    <div class="alert alert-danger" role="alert">
-                        <strong>Confidential — HR Manager Only:</strong> Medical information is restricted and must only be accessed for lawful HR purposes.
-                    </div>
                     <field name="medical_id">
                         <form>
                             <group>
@@ -324,6 +364,7 @@
                                 <group>
                                     <field name="residential_address"/>
                                     <field name="office_address"/>
+                                    <field name="signature" widget="signature"/>
                                     <field name="signature_date"/>
                                     <field name="verification_status"/>
                                     <field name="verification_date"/>
@@ -335,23 +376,81 @@
                     </field>
                 </page>
 
+                <!-- ── Appointments History ── -->
+                <page string="Appointments" name="appointments">
+                    <field name="appointment_ids">
+                        <list decoration-success="is_current">
+                            <field name="job_id"/>
+                            <field name="department_id"/>
+                            <field name="grade_id"/>
+                            <field name="employment_type"/>
+                            <field name="start_date"/>
+                            <field name="end_date"/>
+                            <field name="confirmation_date"/>
+                            <field name="is_current"/>
+                        </list>
+                        <form>
+                            <group>
+                                <group>
+                                    <field name="job_id"/>
+                                    <field name="department_id"/>
+                                    <field name="manager_id"/>
+                                    <field name="grade_id"/>
+                                    <field name="employment_type"/>
+                                </group>
+                                <group>
+                                    <field name="duty_station"/>
+                                    <field name="work_location_id"/>
+                                    <field name="start_date"/>
+                                    <field name="end_date"/>
+                                    <field name="confirmation_date"/>
+                                    <field name="appointment_type"/>
+                                    <field name="is_current"/>
+                                </group>
+                            </group>
+                            <field name="notes" placeholder="Notes or terms of appointment..."/>
+                        </form>
+                    </field>
+                </page>
+
                 <!-- ── Onboarding ── -->
                 <page string="Onboarding" name="onboarding" groups="hr.group_hr_manager">
-                    <group string="Onboarding Status">
+                    <group string="Section O-I: Onboarding Status &amp; Sign-Offs">
                         <group>
                             <field name="onboarding_status" widget="statusbar"
-                                   statusbar_visible="draft,in_progress,verified,approved"/>
+                                   statusbar_visible="draft,submitted,under_review,verified,approved"/>
                             <field name="onboarding_date"/>
-                            <field name="onboarding_officer_id"/>
-                            <field name="data_consent"/>
-                            <field name="employee_declaration_date"/>
+                            <field name="employee_id_number"/>
+                            <field name="grade_id"/>
+                            <field name="work_location_id"/>
                         </group>
-                        <group string="Final Approval">
+                        <group string="Sign-Offs">
+                            <field name="hr_officer_designation"/>
+                            <field name="onboarding_officer_id"/>
+                            <field name="hr_officer_signoff" widget="signature"/>
+                            <field name="hr_officer_signoff_date"/>
+                            <field name="reporting_manager_signoff" widget="signature"/>
+                            <field name="reporting_manager_signoff_date"/>
                             <field name="final_onboarding_approval_id"/>
                             <field name="final_onboarding_approval_date"/>
                         </group>
                     </group>
-                    <group string="Document Verification Checklist">
+                    <group string="Declarations &amp; Data Consent">
+                        <group string="Data Protection Consent">
+                            <field name="data_consent"/>
+                            <field name="consent_notice_text"/>
+                            <field name="consent_notice_version"/>
+                            <field name="consent_date"/>
+                            <field name="consent_recorded_by_id"/>
+                        </group>
+                        <group string="Employee Declaration">
+                            <field name="declaration_text"/>
+                            <field name="declarant_name"/>
+                            <field name="employee_declaration_signature" widget="signature"/>
+                            <field name="employee_declaration_date"/>
+                        </group>
+                    </group>
+                    <group string="Section O-II: Document Verification Checklist">
                         <field name="onboarding_document_ids" nolabel="1">
                             <list editable="bottom">
                                 <field name="sequence" widget="handle"/>
@@ -364,6 +463,7 @@
                                 <field name="date_verified"/>
                                 <field name="verified_by_id"/>
                                 <field name="remarks"/>
+                                <field name="attachment_ids" widget="many2many_binary" string="Files"/>
                             </list>
                         </field>
                     </group>

@@ -31,28 +31,5 @@
             <field name="comment">Final approving authority for employee background screening, due diligence, and waivers.</field>
         </record>
 
-        <!-- Strict Multi-Company / Global Record Rule for Screening Cases -->
-        <record id="rule_screening_case_officer" model="ir.rule">
-            <field name="name">Screening Case: Authorized Personnel Only</field>
-            <field name="model_id" search="[('model','=','hr.screening.case')]"/>
-            <field name="domain_force">[(1,'=',1)]</field>
-            <field name="groups" eval="[(4, ref('group_screening_officer'))]"/>
-            <field name="perm_read" eval="True"/>
-            <field name="perm_write" eval="True"/>
-            <field name="perm_create" eval="True"/>
-            <field name="perm_unlink" eval="True"/>
-        </record>
-
-        <record id="rule_screening_check_officer" model="ir.rule">
-            <field name="name">Screening Check: Authorized Personnel Only</field>
-            <field name="model_id" search="[('model','=','hr.screening.check')]"/>
-            <field name="domain_force">[(1,'=',1)]</field>
-            <field name="groups" eval="[(4, ref('group_screening_officer'))]"/>
-            <field name="perm_read" eval="True"/>
-            <field name="perm_write" eval="True"/>
-            <field name="perm_create" eval="True"/>
-            <field name="perm_unlink" eval="True"/>
-        </record>
-
     </data>
 </odoo>

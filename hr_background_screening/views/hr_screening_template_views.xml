@@ -14,6 +14,9 @@
                         <group>
                             <field name="department_id"/>
                             <field name="job_id"/>
+                            <field name="employment_type"/>
+                            <field name="role_category"/>
+                            <field name="is_baseline"/>
                             <field name="active"/>
                         </group>
                         <group>

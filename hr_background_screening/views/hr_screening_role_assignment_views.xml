@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_hr_screening_role_assignment_list" model="ir.ui.view">
+        <field name="name">hr.screening.role.assignment.list</field>
+        <field name="model">hr.screening.role.assignment</field>
+        <field name="arch" type="xml">
+            <list string="Screening Role Assignments" decoration-muted="not active">
+                <field name="user_id"/>
+                <field name="role"/>
+                <field name="assigned_by_id"/>
+                <field name="assignment_date"/>
+                <field name="expiry_date"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_hr_screening_role_assignment_form" model="ir.ui.view">
+        <field name="name">hr.screening.role.assignment.form</field>
+        <field name="model">hr.screening.role.assignment</field>
+        <field name="arch" type="xml">
+            <form string="Screening Role Assignment">
+                <sheet>
+                    <group>
+                        <group string="Assignment Details">
+                            <field name="user_id"/>
+                            <field name="role"/>
+                            <field name="active"/>
+                        </group>
+                        <group string="Dates &amp; Delegation">
+                            <field name="assigned_by_id"/>
+                            <field name="assignment_date"/>
+                            <field name="expiry_date"/>
+                        </group>
+                    </group>
+                    <field name="notes" placeholder="Authorization notes, delegation justification, or HR admin reference..."/>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_hr_screening_role_assignment" model="ir.actions.act_window">
+        <field name="name">Screening Role Assignments</field>
+        <field name="res_model">hr.screening.role.assignment</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

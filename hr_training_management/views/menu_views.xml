@@ -13,11 +13,30 @@
               action="action_hr_training_nominations"
               sequence="10"/>
 
+    <record id="action_hr_training_calendar" model="ir.actions.act_window">
+        <field name="name">Training Calendar</field>
+        <field name="res_model">hr.training.nomination</field>
+        <field name="view_mode">calendar,list,form</field>
+    </record>
+
+    <menuitem id="menu_hr_training_calendar"
+              name="Training Calendar"
+              parent="menu_hr_training_root"
+              action="action_hr_training_calendar"
+              sequence="15"/>
+
     <menuitem id="menu_hr_training_records"
               name="Training Records"
               parent="menu_hr_training_root"
               action="action_hr_training_records"
               sequence="20"
-              groups="hr.group_hr_manager"/>
+              groups="hr.group_hr_user"/>
+
+    <menuitem id="menu_hr_training_budgets"
+              name="Training Budgets"
+              parent="menu_hr_training_root"
+              action="action_hr_training_budgets"
+              sequence="30"
+              groups="hr.group_hr_user"/>
 
 </odoo>

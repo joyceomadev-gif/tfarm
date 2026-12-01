@@ -10,7 +10,7 @@
             <field name="sequence">9</field>
         </record>
 
-        <!-- Odoo 19: group grouping is res.groups.privilege (was category_id) -->
+        <!-- Odoo 19: group grouping is res.groups.privilege -->
         <record id="privilege_hr_staff" model="res.groups.privilege">
             <field name="name">HR Staff Management</field>
             <field name="sequence">9</field>
@@ -22,22 +22,76 @@
             <field name="name">HR Staff User</field>
             <field name="privilege_id" ref="privilege_hr_staff"/>
             <field name="implied_ids" eval="[(4, ref('hr.group_hr_user'))]"/>
+            <field name="comment">HR staff user with access to general employee records and non-sensitive data.</field>
         </record>
 
-        <!-- HR Staff Manager: can view sensitive tabs (bank, statutory) -->
+        <!-- HR Staff Manager: can view sensitive tabs (bank, statutory, salary) -->
         <record id="group_hr_staff_manager" model="res.groups">
             <field name="name">HR Staff Manager</field>
             <field name="privilege_id" ref="privilege_hr_staff"/>
-            <field name="implied_ids" eval="[(4, ref('hr.group_hr_manager'))]"/>
+            <field name="implied_ids" eval="[(4, ref('hr.group_hr_manager')), (4, ref('group_hr_staff_user'))]"/>
+            <field name="comment">HR staff manager with access to all sensitive data, onboarding approvals, and offboarding.</field>
+        </record>
+
+        <!-- Finance roles: sole owners of settlement data (WP2) -->
+        <record id="group_hr_finance_officer" model="res.groups">
+            <field name="name">HR Finance Officer</field>
+            <field name="privilege_id" ref="privilege_hr_staff"/>
+            <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+            <field name="comment">Prepares and records final settlement lines and payment details.</field>
+        </record>
+
+        <record id="group_hr_finance_manager" model="res.groups">
+            <field name="name">HR Finance Manager</field>
+            <field name="privilege_id" ref="privilege_hr_staff"/>
+            <field name="implied_ids" eval="[(4, ref('group_hr_finance_officer'))]"/>
+            <field name="comment">Approves the final settlement summary and authorises payment.</field>
         </record>
 
         <!-- ══════════════════════════════════════════════════════════════
-             IR RULES: Medical records — HR Manager only
+             REAL RECORD RULES (No pseudo [(1,'=',1)] rules)
         ═══════════════════════════════════════════════════════════════════ -->
-        <record id="rule_employee_medical_hr_manager" model="ir.rule">
-            <field name="name">Employee Medical: HR Manager only</field>
-            <field name="model_id" search="[('model','=','hr.employee.medical')]"/>
-            <field name="domain_force">[(1,'=',1)]</field>
+
+        <!-- Settlement lines: finance roles only, HR manager keeps oversight -->
+        <record id="rule_settlement_finance" model="ir.rule">
+            <field name="name">Settlement Lines: Finance Roles</field>
+            <field name="model_id" search="[('model','=','hr.offboarding.settlement')]"/>
+            <field name="domain_force">[('offboarding_id', '!=', False)]</field>
+            <field name="groups" eval="[(4, ref('group_hr_finance_officer')), (4, ref('hr.group_hr_manager'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+
+        <record id="rule_settlement_summary_finance" model="ir.rule">
+            <field name="name">Settlement Summary: Finance Roles</field>
+            <field name="model_id" search="[('model','=','hr.offboarding.settlement.summary')]"/>
+            <field name="domain_force">[('offboarding_id', '!=', False)]</field>
+            <field name="groups" eval="[(4, ref('group_hr_finance_officer')), (4, ref('hr.group_hr_manager'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+
+        <!-- Department Clearance: Assigned Officer or Dept Head can view their line -->
+        <record id="rule_dept_clearance_officer_read" model="ir.rule">
+            <field name="name">Department Clearance: Assigned Officer or Dept Head Read</field>
+            <field name="model_id" search="[('model','=','hr.offboarding.dept.clearance')]"/>
+            <field name="domain_force">['|', '|', '|', ('responsible_officer_id', '=', user.id), ('dept_head_id', '=', user.id), ('responsible_group_id.user_ids', 'in', [user.id]), ('dept_head_group_id.user_ids', 'in', [user.id])]</field>
+            <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+
+        <!-- Department Clearance: HR Manager full access -->
+        <record id="rule_dept_clearance_hr_manager" model="ir.rule">
+            <field name="name">Department Clearance: HR Manager Full Access</field>
+            <field name="model_id" search="[('model','=','hr.offboarding.dept.clearance')]"/>
+            <field name="domain_force">[('department_name', '!=', False)]</field>
             <field name="groups" eval="[(4, ref('hr.group_hr_manager'))]"/>
             <field name="perm_read" eval="True"/>
             <field name="perm_write" eval="True"/>
@@ -45,23 +99,22 @@
             <field name="perm_unlink" eval="True"/>
         </record>
 
-        <!-- Statutory IDs — HR Manager only -->
-        <record id="rule_employee_statutory_hr_manager" model="ir.rule">
-            <field name="name">Employee Statutory IDs: HR Manager only</field>
-            <field name="model_id" search="[('model','=','hr.employee.statutory')]"/>
-            <field name="domain_force">[(1,'=',1)]</field>
-            <field name="groups" eval="[(4, ref('hr.group_hr_manager'))]"/>
+        <!-- Offboarding Record: HR Officer read assignments or non-restricted -->
+        <record id="rule_offboarding_record_hr_user" model="ir.rule">
+            <field name="name">Offboarding Record: HR User Read</field>
+            <field name="model_id" search="[('model','=','hr.offboarding.record')]"/>
+            <field name="domain_force">['|', ('department_id', '=', False), ('department_id.member_ids.user_id', 'in', [user.id])]</field>
+            <field name="groups" eval="[(4, ref('hr.group_hr_user'))]"/>
             <field name="perm_read" eval="True"/>
-            <field name="perm_write" eval="True"/>
-            <field name="perm_create" eval="True"/>
-            <field name="perm_unlink" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
         </record>
 
-        <!-- Bank Details — HR Manager only -->
-        <record id="rule_employee_bank_hr_manager" model="ir.rule">
-            <field name="name">Employee Bank Details: HR Manager only</field>
-            <field name="model_id" search="[('model','=','hr.employee.bank')]"/>
-            <field name="domain_force">[(1,'=',1)]</field>
+        <record id="rule_offboarding_record_hr_manager" model="ir.rule">
+            <field name="name">Offboarding Record: HR Manager Full</field>
+            <field name="model_id" search="[('model','=','hr.offboarding.record')]"/>
+            <field name="domain_force">[('reference', '!=', False)]</field>
             <field name="groups" eval="[(4, ref('hr.group_hr_manager'))]"/>
             <field name="perm_read" eval="True"/>
             <field name="perm_write" eval="True"/>

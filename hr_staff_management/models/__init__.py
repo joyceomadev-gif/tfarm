@@ -1,4 +1,8 @@
 from . import (
+    hr_state_guard,
+    hr_offboarding_catalogue,
+    hr_employee_grade,
+    hr_employee_appointment,
     hr_employee_extended,
     hr_employee_statutory,
     hr_employee_bank,

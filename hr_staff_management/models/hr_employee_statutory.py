@@ -1,4 +1,6 @@
-from odoo import models, fields
+import re
+from odoo import models, fields, api
+from odoo.exceptions import ValidationError
 
 
 class HrEmployeeStatutory(models.Model):
@@ -55,3 +57,15 @@ class HrEmployeeStatutory(models.Model):
             rec.nin_masked = self._mask(rec.nin)
             rec.bvn_masked = self._mask(rec.bvn)
             rec.tin_masked = self._mask(rec.tin)
+
+    @api.constrains('nin')
+    def _check_nin(self):
+        for rec in self:
+            if rec.nin and not re.match(r'^\d{11}$', str(rec.nin).strip()):
+                raise ValidationError("National Identification Number (NIN) must be exactly 11 digits.")
+
+    @api.constrains('bvn')
+    def _check_bvn(self):
+        for rec in self:
+            if rec.bvn and not re.match(r'^\d{11}$', str(rec.bvn).strip()):
+                raise ValidationError("Bank Verification Number (BVN) must be exactly 11 digits.")

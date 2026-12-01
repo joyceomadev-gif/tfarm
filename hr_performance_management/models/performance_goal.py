@@ -104,18 +104,15 @@ class PerformanceGoal(models.Model):
         tracking=True
     )
 
-    _sql_constraints = [
-        (
-            'unique_goal_code',
-            'UNIQUE(cycle_id, employee_id, goal_code)',
-            'Goal code must be unique per employee per cycle.'
-        ),
-        (
-            'weight_positive',
-            'CHECK(weight >= 0)',
-            'Weight must be positive.'
-        )
-    ]
+    _unique_goal_code = models.Constraint(
+        'UNIQUE(cycle_id, employee_id, goal_code)',
+        'Goal code must be unique per employee per cycle.',
+    )
+
+    _weight_positive = models.Constraint(
+        'CHECK(weight >= 0)',
+        'Weight must be positive.',
+    )
 
     @api.constrains('start_date', 'end_date')
     def _check_dates(self):

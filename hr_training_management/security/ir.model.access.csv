@@ -1,9 +1,20 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_hr_training_nomination_base,hr.training.nomination (base),model_hr_training_nomination,base.group_user,1,1,1,0
 access_hr_training_nomination_user,hr.training.nomination (user),model_hr_training_nomination,hr.group_hr_user,1,1,1,0
+access_hr_training_nomination_officer,hr.training.nomination (officer),model_hr_training_nomination,group_hr_training_officer,1,1,1,1
 access_hr_training_nomination_manager,hr.training.nomination (manager),model_hr_training_nomination,hr.group_hr_manager,1,1,1,1
+access_hr_training_attendance_base,hr.training.attendance (base),model_hr_training_attendance,base.group_user,1,1,1,0
 access_hr_training_attendance_user,hr.training.attendance (user),model_hr_training_attendance,hr.group_hr_user,1,1,1,0
+access_hr_training_attendance_officer,hr.training.attendance (officer),model_hr_training_attendance,group_hr_training_officer,1,1,1,1
 access_hr_training_attendance_manager,hr.training.attendance (manager),model_hr_training_attendance,hr.group_hr_manager,1,1,1,1
+access_hr_training_validation_base,hr.training.validation (base),model_hr_training_validation,base.group_user,1,1,1,0
 access_hr_training_validation_user,hr.training.validation (user),model_hr_training_validation,hr.group_hr_user,1,1,1,0
+access_hr_training_validation_officer,hr.training.validation (officer),model_hr_training_validation,group_hr_training_officer,1,1,1,1
 access_hr_training_validation_manager,hr.training.validation (manager),model_hr_training_validation,hr.group_hr_manager,1,1,1,1
+access_hr_training_record_base,hr.training.record (base),model_hr_training_record,base.group_user,1,0,0,0
 access_hr_training_record_user,hr.training.record (user),model_hr_training_record,hr.group_hr_user,1,0,0,0
+access_hr_training_record_officer,hr.training.record (officer),model_hr_training_record,group_hr_training_officer,1,1,1,1
 access_hr_training_record_manager,hr.training.record (manager),model_hr_training_record,hr.group_hr_manager,1,1,1,1
+access_hr_training_budget_user,hr.training.budget (user),model_hr_training_budget,hr.group_hr_user,1,0,0,0
+access_hr_training_budget_officer,hr.training.budget (officer),model_hr_training_budget,group_hr_training_officer,1,1,1,0
+access_hr_training_budget_manager,hr.training.budget (manager),model_hr_training_budget,hr.group_hr_manager,1,1,1,1

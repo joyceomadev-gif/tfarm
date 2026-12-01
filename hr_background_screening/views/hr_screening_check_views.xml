@@ -83,6 +83,17 @@
                             <field name="verification_method"/>
                         </group>
                     </group>
+                    <group string="Consent &amp; Lawful Basis (Sensitive Categories)">
+                        <group>
+                            <field name="consent_obtained"/>
+                            <field name="consent_date"/>
+                            <field name="lawful_basis"/>
+                        </group>
+                        <group>
+                            <field name="proportionality_justification"/>
+                            <field name="consent_document_ids" widget="many2many_binary"/>
+                        </group>
+                    </group>
                     <group string="Verification Responsibility &amp; Outcome">
                         <group>
                             <field name="verification_officer_id"/>

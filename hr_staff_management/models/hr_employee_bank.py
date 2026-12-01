@@ -1,4 +1,6 @@
-from odoo import models, fields
+import re
+from odoo import models, fields, api
+from odoo.exceptions import ValidationError
 
 
 class HrEmployeeBank(models.Model):
@@ -27,3 +29,9 @@ class HrEmployeeBank(models.Model):
                 rec.nuban_masked = '*' * (len(rec.nuban) - 4) + rec.nuban[-4:]
             else:
                 rec.nuban_masked = rec.nuban or ''
+
+    @api.constrains('nuban')
+    def _check_nuban(self):
+        for rec in self:
+            if rec.nuban and not re.match(r'^\d{10}$', str(rec.nuban).strip()):
+                raise ValidationError("NUBAN / Account Number must be exactly 10 digits.")
