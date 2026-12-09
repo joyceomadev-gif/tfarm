@@ -20,38 +20,44 @@ def migrate(cr, version):
     # 0. PRE-CREATE NEW STORED COLUMNS SO ORM QUERIES NEVER THROW UndefinedColumn
     # -------------------------------------------------------------------------
     _logger.info("[Pre-Migration] Ensuring all required table columns exist...")
-    cr.execute("""
-        -- taghini_daily_log columns
-        ALTER TABLE taghini_daily_log 
-            ADD COLUMN IF NOT EXISTS feed_product_id integer REFERENCES product_product(id) ON DELETE SET NULL,
-            ADD COLUMN IF NOT EXISTS farm_id integer REFERENCES taghini_farm(id) ON DELETE SET NULL,
-            ADD COLUMN IF NOT EXISTS warehouse_id integer REFERENCES stock_warehouse(id) ON DELETE SET NULL,
-            ADD COLUMN IF NOT EXISTS name varchar,
-            ADD COLUMN IF NOT EXISTS has_escalated_remarks boolean DEFAULT false,
-            ADD COLUMN IF NOT EXISTS vet_notified boolean DEFAULT false;
 
-        -- taghini_flock columns
-        ALTER TABLE taghini_flock 
-            ADD COLUMN IF NOT EXISTS warehouse_id integer REFERENCES stock_warehouse(id) ON DELETE SET NULL,
-            ADD COLUMN IF NOT EXISTS pen_model_id integer REFERENCES taghini_pen(id) ON DELETE SET NULL,
-            ADD COLUMN IF NOT EXISTS batch_id integer REFERENCES taghini_chicken_batch(id) ON DELETE SET NULL;
+    def _table_exists(table_name):
+        cr.execute(
+            "SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = %s);",
+            (table_name,),
+        )
+        return cr.fetchone()[0]
 
-        -- taghini_pen columns
-        ALTER TABLE taghini_pen 
-            ADD COLUMN IF NOT EXISTS capacity integer DEFAULT 0,
-            ADD COLUMN IF NOT EXISTS farm_id integer REFERENCES taghini_farm(id) ON DELETE SET NULL;
-    """)
+    if _table_exists('taghini_daily_log'):
+        cr.execute("""
+            ALTER TABLE taghini_daily_log
+                ADD COLUMN IF NOT EXISTS feed_product_id integer REFERENCES product_product(id) ON DELETE SET NULL,
+                ADD COLUMN IF NOT EXISTS farm_id integer,
+                ADD COLUMN IF NOT EXISTS warehouse_id integer REFERENCES stock_warehouse(id) ON DELETE SET NULL,
+                ADD COLUMN IF NOT EXISTS name varchar,
+                ADD COLUMN IF NOT EXISTS has_escalated_remarks boolean DEFAULT false,
+                ADD COLUMN IF NOT EXISTS vet_notified boolean DEFAULT false;
+        """)
+
+    if _table_exists('taghini_flock'):
+        cr.execute("""
+            ALTER TABLE taghini_flock
+                ADD COLUMN IF NOT EXISTS warehouse_id integer REFERENCES stock_warehouse(id) ON DELETE SET NULL,
+                ADD COLUMN IF NOT EXISTS pen_model_id integer,
+                ADD COLUMN IF NOT EXISTS batch_id integer;
+        """)
+
+    if _table_exists('taghini_pen'):
+        cr.execute("""
+            ALTER TABLE taghini_pen
+                ADD COLUMN IF NOT EXISTS capacity integer DEFAULT 0,
+                ADD COLUMN IF NOT EXISTS farm_id integer;
+        """)
 
     # -------------------------------------------------------------------------
     # 1. FIX NULL farm_id ON taghini_pen BEFORE NOT NULL CONSTRAINT IS ENFORCED
     # -------------------------------------------------------------------------
-    cr.execute("""
-        SELECT EXISTS (
-            SELECT 1 FROM information_schema.tables 
-            WHERE table_name = 'taghini_pen'
-        );
-    """)
-    if cr.fetchone()[0]:
+    if _table_exists('taghini_pen') and _table_exists('taghini_farm'):
         cr.execute("""
             SELECT EXISTS (
                 SELECT 1 FROM information_schema.columns 

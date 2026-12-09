@@ -47,13 +47,29 @@ def migrate(cr, version):
 
     # Fallback: fill remaining bagging destination_location_id from farm freezer/storage
     cr.execute("""
-        UPDATE taghini_abattoir_bagging b
-        SET destination_location_id = COALESCE(f.freezer_location_id, f.storage_location_id)
-        FROM taghini_farm f
-        WHERE b.farm_id = f.id
-          AND b.destination_location_id IS NULL
-          AND COALESCE(f.freezer_location_id, f.storage_location_id) IS NOT NULL;
+        SELECT column_name FROM information_schema.columns
+        WHERE table_name = 'taghini_farm'
+          AND column_name IN ('freezer_location_id', 'storage_location_id');
     """)
+    farm_loc_cols = {row[0] for row in cr.fetchall()}
+    if 'freezer_location_id' in farm_loc_cols and 'storage_location_id' in farm_loc_cols:
+        cr.execute("""
+            UPDATE taghini_abattoir_bagging b
+            SET destination_location_id = COALESCE(f.freezer_location_id, f.storage_location_id)
+            FROM taghini_farm f
+            WHERE b.farm_id = f.id
+              AND b.destination_location_id IS NULL
+              AND COALESCE(f.freezer_location_id, f.storage_location_id) IS NOT NULL;
+        """)
+    elif 'storage_location_id' in farm_loc_cols:
+        cr.execute("""
+            UPDATE taghini_abattoir_bagging b
+            SET destination_location_id = f.storage_location_id
+            FROM taghini_farm f
+            WHERE b.farm_id = f.id
+              AND b.destination_location_id IS NULL
+              AND f.storage_location_id IS NOT NULL;
+        """)
 
     # 3. Backfill storage_class and recompute is_within_spec on existing QA temperature rows
     cr.execute("""
